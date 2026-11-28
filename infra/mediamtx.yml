@@ -1,0 +1,48 @@
+# PEROVIN Secure 4-Channel MDVR Media Gateway Configuration (MediaMTX v1.x)
+# Keep MediaMTX bound to loopback / internal VPC; browsers NEVER connect directly to RTSP/MediaMTX.
+# Express relays WebRTC WHEP and HLS safely via /api/hardware/cctv/proxy/:token/...
+
+logLevel: info
+api: yes
+apiAddress: 127.0.0.1:9997
+
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+protocols: [tcp]
+
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+# In cloud production behind NAT, add public IP or TURN/ICE relay:
+# webrtcAdditionalHosts: [your-server-public-ip]
+
+hls: yes
+hlsAddress: 127.0.0.1:8888
+hlsVariant: lowLatency
+hlsSegmentCount: 5
+hlsSegmentDuration: 1s
+
+# Example 4-Channel MDVR Path Template for Vehicle BUS-001 (MDVR-LAL-001 over WireGuard 10.8.0.25)
+# Option A: Pull RTSP over WireGuard 4G tunnel (on-demand so SIM 4G data only streams when watched!)
+# paths:
+#   mdvr-lal-001/ch1:
+#     source: rtsp://MDVR_USER:MDVR_PASS@10.8.0.25:554/h264Preview_01_main
+#     sourceOnDemand: yes
+#     sourceOnDemandCloseAfter: 15s
+#   mdvr-lal-001/ch2:
+#     source: rtsp://MDVR_USER:MDVR_PASS@10.8.0.25:554/h264Preview_02_main
+#     sourceOnDemand: yes
+#     sourceOnDemandCloseAfter: 15s
+#   mdvr-lal-001/ch3:
+#     source: rtsp://MDVR_USER:MDVR_PASS@10.8.0.25:554/h264Preview_03_main
+#     sourceOnDemand: yes
+#     sourceOnDemandCloseAfter: 15s
+#   mdvr-lal-001/ch4:
+#     source: rtsp://MDVR_USER:MDVR_PASS@10.8.0.25:554/h264Preview_04_main
+#     sourceOnDemand: yes
+#     sourceOnDemandCloseAfter: 15s
+
+# Option B: On-demand dynamic RTSP/RTMP/WHIP push paths registered automatically when MDVR pushes streams:
+paths:
+  all_others:
+    # MDVR pushes RTMP/RTSP or MediaMTX pulls dynamically on demand
+    record: no

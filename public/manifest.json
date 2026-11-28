@@ -1,0 +1,18 @@
+{
+  "name": "LAL Fleet Track — Lanka Ashok Leyland GPS System",
+  "short_name": "LAL Fleet Track",
+  "description": "Live Bus Monitoring & GPS Tracking System for Lanka Ashok Leyland Bus Owners & Fleet Managers across Sri Lanka.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/bus-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

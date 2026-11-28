@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-hex: #ef4444;
+  --brand-rgb: 239 68 68;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+/* Spatial Glassmorphism & Specular Surface Tokens */
+.lal-glass-panel {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 20px 48px -12px rgba(15, 23, 42, 0.13),
+    0 4px 14px -2px rgba(15, 23, 42, 0.05);
+}
+
+.dark .lal-glass-panel {
+  background: rgba(10, 18, 34, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 24px 60px -12px rgba(0, 0, 0, 0.78),
+    0 4px 16px -2px rgba(0, 0, 0, 0.45);
+}
+
+/* Clean Solid Single-Color Page Surface (No Grids or Gradients) */
+.lal-aurora-bg {
+  background-color: #edf2f9 !important;
+  background-image: none !important;
+}
+
+.dark .lal-aurora-bg {
+  background-color: #070c18 !important;
+  background-image: none !important;
+}
+
+.lal-grid-overlay {
+  background-image: none !important;
+}
+
+/* Embossed Sri Lankan Commercial Vehicle Plate Badge */
+.lal-plate-badge {
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 55%, #eab308 100%);
+  color: #090d16;
+  border: 1.5px solid #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 6px rgba(15, 23, 42, 0.16);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bustrack-custom-leaflet-icon,
+.bustrack-cluster-icon {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Google Maps Light, Dark, Earth & Satellite tile enhancements */
+.leaflet-container {
+  background: #aad3df !important;
+}
+.dark .leaflet-container,
+.bustrack-dark-tiles .leaflet-container {
+  background: #070e1c !important;
+}
+.bustrack-vibrant-map .leaflet-tile-pane {
+  filter: saturate(1.16) brightness(1.03) contrast(1.04);
+}
+.bustrack-dark-tiles .leaflet-tile-pane {
+  filter: invert(93%) hue-rotate(180deg) brightness(91%) contrast(106%) saturate(120%);
+}
+
+@keyframes bustrackPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0.14;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+}
+
+.bustrack-pulse-ring {
+  animation: bustrackPulse 2.2s infinite ease-in-out;
+}
+
+@keyframes bustrackBlinkRed {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  50% {
+    opacity: 0.22;
+    transform: scale(0.94);
+  }
+}
+
+.bustrack-blink-red {
+  animation: bustrackBlinkRed 1.2s infinite ease-in-out;
+}
+
+@keyframes routeFlowDash {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+
+.bustrack-animated-polyline {
+  animation: routeFlowDash 1.4s linear infinite;
+}
+
+@keyframes toastProgressShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.lal-toast-progress {
+  transform-origin: left center;
+  animation: toastProgressShrink 6s linear forwards;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bustrack-pulse-ring,
+  .bustrack-blink-red,
+  .bustrack-animated-polyline,
+  .lal-toast-progress {
+    animation: none !important;
+  }
+}
+
+@media print {
+  header,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

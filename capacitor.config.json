@@ -1,0 +1,19 @@
+{
+  "appId": "lk.ashokleyland.fleettrack",
+  "appName": "LAL Fleet Track",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#dc2626"
+    }
+  }
+}
