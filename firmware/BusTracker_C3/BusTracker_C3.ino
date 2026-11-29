@@ -28,7 +28,7 @@ constexpr char DEFAULT_STA_SSID[] = "Coach-WiFi-2.4G";
 constexpr char DEFAULT_STA_PASS[] = "YOUR_ROUTER_PASSWORD";
 constexpr char DEFAULT_SERVER_URL[] = "http://192.168.1.100:4000";
 constexpr char DEFAULT_PROVISION_KEY[] = "perovin-fleet-provision-2026";
-constexpr uint32_t DEFAULT_PUSH_INTERVAL_MS = 3000;
+constexpr uint32_t DEFAULT_PUSH_INTERVAL_MS = 2000;
 constexpr uint32_t NO_FIX_HEARTBEAT_MS = 15000;
 
 constexpr char AP_PASSWORD[] = "BusTrack2026";

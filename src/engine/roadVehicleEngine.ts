@@ -52,6 +52,17 @@ export interface RoadKinematicsState {
   signalQuality?: string;
   isStaleLastKnown?: boolean;
   distanceOffRouteMeters?: number;
+
+  // Adaptive constant-velocity segment glide for real GPS streams
+  animFromLat?: number;
+  animFromLng?: number;
+  animToLat?: number;
+  animToLng?: number;
+  animStartMs?: number;
+  animDurationMs?: number;
+  smoothedPacketIntervalMs?: number;
+  lastRealPacketArrivalMs?: number;
+  coastOvershootMeters?: number;
 }
 
 class RoadVehicleEngine {
@@ -80,8 +91,25 @@ class RoadVehicleEngine {
       if (existing) {
         existing.status = bus.status;
         existing.engineOn = bus.engineOn;
-        if (bus.trackingMode === 'live_gps' && bus.lat && bus.lng && existing.dataSource === 'real_hardware') {
-          this.updateRealStateTargets(existing, bus.lat, bus.lng, bus.heading, bus.speedKmh, bus.lastUpdated);
+        if (
+          bus.trackingMode === 'live_gps' &&
+          bus.lat &&
+          bus.lng &&
+          existing.dataSource === 'real_hardware' &&
+          bus.lastUpdated > (existing.serverTimestamp ?? 0)
+        ) {
+          this.updateRealStateTargets(
+            existing,
+            bus.lat,
+            bus.lng,
+            bus.heading,
+            bus.speedKmh,
+            bus.gpsTimestamp ?? bus.lastUpdated,
+            bus.status === 'offline',
+            bus.accuracyMeters,
+            bus.signalQuality,
+            bus.lastUpdated
+          );
         } else if (existing.routeId !== bus.routeId && existing.dataSource === 'demo') {
           this.assignBusRoute(bus.id, bus.routeId, bus.progressAlongRoute);
         }
@@ -316,22 +344,41 @@ class RoadVehicleEngine {
     gpsTs?: number,
     isStaleLastKnown?: boolean,
     accuracyMeters?: number | null,
-    signalQuality?: string
+    signalQuality?: string,
+    serverTs?: number
   ) {
     if (!Number.isFinite(rawLat) || !Number.isFinite(rawLng) || (rawLat === 0 && rawLng === 0)) {
       return;
     }
+
+    const arrivalNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (st.lastRealPacketArrivalMs !== undefined) {
+      const deltaMs = arrivalNow - st.lastRealPacketArrivalMs;
+      if (deltaMs >= 400 && deltaMs <= 12000) {
+        st.smoothedPacketIntervalMs = lerp(
+          st.smoothedPacketIntervalMs ?? 3000,
+          deltaMs,
+          0.35
+        );
+      }
+    }
+    st.lastRealPacketArrivalMs = arrivalNow;
+
     st.rawGpsLat = rawLat;
     st.rawGpsLng = rawLng;
     st.rawGpsSpeedKmh = reportedSpeedKmh;
     st.rawGpsHeadingDeg = reportedHeadingDeg;
     st.targetSpeedKmh = Math.max(0, reportedSpeedKmh);
     st.gpsTimestamp = gpsTs ?? Date.now();
-    st.serverTimestamp = Date.now();
+    st.serverTimestamp = serverTs ?? Date.now();
     st.lastGpsPacketMs = Date.now();
     st.isStaleLastKnown = Boolean(isStaleLastKnown);
     if (accuracyMeters !== undefined) st.accuracyMeters = accuracyMeters;
     if (signalQuality) st.signalQuality = signalQuality;
+
+    let targetLat = rawLat;
+    let targetLng = rawLng;
+    let targetHeading = reportedHeadingDeg;
 
     // Gentle lane alignment ONLY when raw GPS sits near the assigned road corridor (<= 42m),
     // otherwise preserve exact raw GPS coordinate so detours/depots are shown accurately.
@@ -346,17 +393,60 @@ class RoadVehicleEngine {
       );
       st.distanceOffRouteMeters = snapped.distanceOffRoadMeters;
       if (snapped.distanceOffRoadMeters <= 42 && reportedSpeedKmh >= 4) {
-        st.targetVisualLat = lerp(rawLat, snapped.lat, 0.72);
-        st.targetVisualLng = lerp(rawLng, snapped.lng, 0.72);
+        targetLat = lerp(rawLat, snapped.lat, 0.72);
+        targetLng = lerp(rawLng, snapped.lng, 0.72);
         st.targetProgress = snapped.progress;
-        st.targetVisualHeadingDeg = reportedHeadingDeg || snapped.heading;
-        return;
+        targetHeading =
+          Number.isFinite(reportedHeadingDeg) && reportedSpeedKmh >= 3
+            ? reportedHeadingDeg
+            : snapped.heading;
       }
     }
 
-    st.targetVisualLat = rawLat;
-    st.targetVisualLng = rawLng;
-    st.targetVisualHeadingDeg = reportedHeadingDeg;
+    st.targetVisualLat = targetLat;
+    st.targetVisualLng = targetLng;
+    st.targetVisualHeadingDeg = targetHeading;
+
+    const jumpKm = calculateDistanceKm(st.lat, st.lng, targetLat, targetLng);
+    const jumpMeters = jumpKm * 1000;
+
+    // Suppress tiny GPS noise when parked/stationary so the coach doesn't wobble
+    if (reportedSpeedKmh < 3 && jumpMeters < 2.5 && st.lat !== 0) {
+      st.animFromLat = st.lat;
+      st.animFromLng = st.lng;
+      st.animToLat = st.lat;
+      st.animToLng = st.lng;
+      st.animStartMs = arrivalNow;
+      st.animDurationMs = 0;
+      st.coastOvershootMeters = 0;
+      return;
+    }
+
+    // Long GPS tunnel recovery or initial lock: snap cleanly without streaking across the map
+    if (jumpKm > 0.8 || st.lat === 0 || st.lng === 0) {
+      st.lat = targetLat;
+      st.lng = targetLng;
+      st.animFromLat = targetLat;
+      st.animFromLng = targetLng;
+      st.animToLat = targetLat;
+      st.animToLng = targetLng;
+      st.animStartMs = arrivalNow;
+      st.animDurationMs = 0;
+      st.coastOvershootMeters = 0;
+      return;
+    }
+
+    const baseInterval = st.smoothedPacketIntervalMs ?? 3000;
+    st.animFromLat = st.lat;
+    st.animFromLng = st.lng;
+    st.animToLat = targetLat;
+    st.animToLng = targetLng;
+    st.animStartMs = arrivalNow;
+    st.animDurationMs =
+      reportedSpeedKmh < 3
+        ? 950
+        : Math.max(950, Math.min(7000, baseInterval * 1.08));
+    st.coastOvershootMeters = 0;
   }
 
   public ingestRealVehicleUpdate(vehicle: RegisteredVehicleRecord) {
@@ -421,7 +511,8 @@ class RoadVehicleEngine {
       pos.gpsTimestamp,
       pos.isStaleLastKnown,
       pos.accuracyMeters,
-      pos.signalQuality
+      pos.signalQuality,
+      pos.serverTimestamp
     );
   }
 
@@ -434,9 +525,45 @@ class RoadVehicleEngine {
     const timeWarp = mapZoom >= 14 ? 3.8 : mapZoom >= 11 ? 7.5 : 14;
 
     for (const st of this.states.values()) {
-      // REAL HARDWARE MODE KINEMATICS: Smooth interpolation toward genuine hardware coordinates only
+      // REAL HARDWARE MODE KINEMATICS: Continuous constant-velocity glide between real GPS updates
       if (st.dataSource === 'real_hardware') {
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
         if (
+          st.animStartMs !== undefined &&
+          st.animDurationMs &&
+          st.animDurationMs > 0 &&
+          typeof st.animFromLat === 'number' &&
+          typeof st.animFromLng === 'number' &&
+          typeof st.animToLat === 'number' &&
+          typeof st.animToLng === 'number'
+        ) {
+          const elapsed = Math.max(0, nowMs - st.animStartMs);
+          const rawT = elapsed / st.animDurationMs;
+          if (rawT <= 1) {
+            // Constant velocity while moving so there is no burst-then-stop between packets;
+            // ease out smoothly only when slowing to a stop.
+            const t = st.targetSpeedKmh < 3 ? 1 - (1 - rawT) * (1 - rawT) : rawT;
+            st.lat = lerp(st.animFromLat, st.animToLat, t);
+            st.lng = lerp(st.animFromLng, st.animToLng, t);
+          } else {
+            if ((st.coastOvershootMeters ?? 0) === 0) {
+              st.lat = st.animToLat;
+              st.lng = st.animToLng;
+            }
+            // Gently coast forward up to 1.5s / 30m if moving & next cellular packet is slightly delayed
+            const overshootSec = (elapsed - st.animDurationMs) / 1000;
+            const coasted = st.coastOvershootMeters ?? 0;
+            if (!st.isStaleLastKnown && st.targetSpeedKmh >= 6 && overshootSec < 1.5 && coasted < 30) {
+              const decay = Math.max(0, 1 - overshootSec / 1.5);
+              const stepMeters = Math.min(30 - coasted, (st.targetSpeedKmh / 3.6) * dt * decay);
+              const rad = (st.headingDeg * Math.PI) / 180;
+              const cosLat = Math.max(0.2, Math.cos((st.lat * Math.PI) / 180));
+              st.lat += (stepMeters * Math.cos(rad)) / 111320;
+              st.lng += (stepMeters * Math.sin(rad)) / (111320 * cosLat);
+              st.coastOvershootMeters = coasted + stepMeters;
+            }
+          }
+        } else if (
           typeof st.targetVisualLat === 'number' &&
           typeof st.targetVisualLng === 'number' &&
           st.targetVisualLat !== 0
@@ -448,7 +575,6 @@ class RoadVehicleEngine {
             st.targetVisualLng
           );
           if (jumpKm > 0.8) {
-            // Long GPS tunnel recovery / first lock: jump cleanly without diagonal map streaking
             st.lat = st.targetVisualLat;
             st.lng = st.targetVisualLng;
           } else {
@@ -460,7 +586,7 @@ class RoadVehicleEngine {
         if (typeof st.targetVisualHeadingDeg === 'number') {
           const headAlpha =
             st.targetSpeedKmh > 2
-              ? 1 - Math.exp(-5.5 * dt)
+              ? 1 - Math.exp(-5.0 * dt)
               : 1 - Math.exp(-1.5 * dt);
           st.headingDeg = lerpAngle(
             st.headingDeg,
