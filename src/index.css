@@ -152,6 +152,49 @@
   scrollbar-width: none;
 }
 
+/* ── Mobile Layout Utilities ── */
+/* Safe-area aware bottom padding for iPhone notch / home bar */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Prevents the page from bouncing on iOS during sheet drags */
+.scroll-lock {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Bottom sheet handle pill */
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.5);
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+/* Smooth overscroll feel on iOS for scrollable panels */
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* Full-height layout root with safe insets */
+.layout-root {
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+}
+
+/* Ensure tap targets are ≥44×44px for WCAG 2.5.5 */
+.tap-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bustrack-pulse-ring,
   .bustrack-blink-red,

@@ -117,7 +117,7 @@ export const AdminManagementView: React.FC = () => {
   const [apiKeyDraft, setApiKeyDraft] = useState<string>(googleMapsApiKey);
 
   return (
-    <div className="min-h-screen w-full bg-[#edf2f9] dark:bg-[#070c18] pt-24 pb-12 pl-24 pr-6 overflow-y-auto transition-colors duration-300">
+    <div className="min-h-screen w-full bg-[#edf2f9] dark:bg-[#070c18] pt-[118px] md:pt-[134px] lg:pt-24 pb-8 lg:pb-12 pl-4 md:pl-6 lg:pl-24 pr-4 md:pr-6 overflow-x-hidden overflow-y-auto transition-colors duration-300">
       <div className="max-w-6xl mx-auto space-y-5">
         {/* Header Bar */}
         <div className="rounded-[28px] lal-glass-panel p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">

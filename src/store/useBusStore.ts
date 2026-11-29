@@ -5,7 +5,6 @@ import {
   DEMO_USERS,
   SEED_ALERTS,
   SEED_BUSES,
-  SEED_DISPATCH_MESSAGES,
   SEED_DRIVERS,
   SEED_GEOFENCES,
   SEED_ROUTES,
@@ -20,7 +19,6 @@ import type {
   Bus,
   BusStatus,
   CityWeather,
-  DispatchMessage,
   Driver,
   Geofence,
   MainMenuTab,
@@ -91,7 +89,6 @@ interface LALStoreState {
 
   weatherCities: CityWeather[];
   selectedWeatherCity: string;
-  dispatchMessages: DispatchMessage[];
 
   selectedBusId: string | null;
   followBusId: string | null;
@@ -139,11 +136,6 @@ interface LALStoreState {
   cycleWeatherCity: () => void;
   setSelectedWeatherCity: (city: string) => void;
   refreshWeather: () => Promise<void>;
-  sendDispatchMessage: (
-    busId: string,
-    message: string,
-    priority?: 'routine' | 'advisory' | 'urgent'
-  ) => void;
   toggleAlertSound: () => void;
   acknowledgeAllAlerts: () => void;
   addGeofence: (input: Omit<Geofence, 'id'>) => void;
@@ -298,7 +290,6 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
 
   weatherCities: SEED_WEATHER_CITIES,
   selectedWeatherCity: 'Colombo',
-  dispatchMessages: SEED_DISPATCH_MESSAGES,
 
   selectedBusId: null,
   followBusId: null,
@@ -552,51 +543,6 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
     } catch {
       // fallback to seeded regional telemetry silently
     }
-  },
-
-  sendDispatchMessage: (busId, message, priority = 'routine') => {
-    const trimmed = message.trim();
-    if (!trimmed) return;
-    const state = get();
-    const bus = state.buses.find((b) => b.id === busId);
-    const realVeh = useHardwareStore
-      .getState()
-      .vehicles.find((v) => v.id === busId);
-    const plate = realVeh?.registrationNumber || bus?.numberPlate || busId;
-    const driverName = bus?.driverName || 'Assigned Operator';
-    const sender = state.currentUser?.name || 'Fleet Control Room';
-
-    const msg: DispatchMessage = {
-      id: `dsp-${Date.now()}`,
-      busId,
-      numberPlate: plate,
-      driverName,
-      priority,
-      message: trimmed,
-      timestamp: new Date().toISOString(),
-      status: 'delivered',
-      sender,
-    };
-
-    set((s) => ({
-      dispatchMessages: [msg, ...s.dispatchMessages].slice(0, 50),
-    }));
-
-    fetch('/api/dispatch/send', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(state.authToken ? { Authorization: `Bearer ${state.authToken}` } : {}),
-      },
-      body: JSON.stringify(msg),
-    }).catch(() => {});
-
-    get().addToast({
-      title: `Dispatch Sent → ${plate}`,
-      message: `${driverName}: "${trimmed.slice(0, 58)}${trimmed.length > 58 ? '…' : ''}"`,
-      type: priority === 'urgent' ? 'critical' : 'success',
-      busId,
-    });
   },
 
   toggleAlertSound: () => {

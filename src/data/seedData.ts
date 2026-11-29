@@ -5,7 +5,6 @@ import type {
   Bus,
   BusStatus,
   CityWeather,
-  DispatchMessage,
   Driver,
   Geofence,
   Route,
@@ -556,31 +555,6 @@ export const SEED_WEATHER_CITIES: CityWeather[] = [
     rainMm: 2.5,
     condition: 'rain',
     advisory: 'Northeast monsoon showers along A6 corridor',
-  },
-];
-
-export const SEED_DISPATCH_MESSAGES: DispatchMessage[] = [
-  {
-    id: 'dsp-101',
-    busId: SEED_BUSES[0].id,
-    numberPlate: SEED_BUSES[0].numberPlate,
-    driverName: SEED_BUSES[0].driverName,
-    priority: 'routine',
-    message: 'Maintain scheduled headway into Kandy Goods Shed terminal.',
-    timestamp: new Date(Date.now() - 18 * 60 * 1000).toISOString(),
-    status: 'acknowledged',
-    sender: 'Control Room (Colombo)',
-  },
-  {
-    id: 'dsp-102',
-    busId: SEED_BUSES[4].id,
-    numberPlate: SEED_BUSES[4].numberPlate,
-    driverName: SEED_BUSES[4].driverName,
-    priority: 'advisory',
-    message: 'Mist advisory active at Ramboda Pass. Engage exhaust retarder on descent.',
-    timestamp: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
-    status: 'delivered',
-    sender: 'Fleet Safety Control',
   },
 ];
 

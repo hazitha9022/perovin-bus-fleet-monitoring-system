@@ -27,9 +27,10 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full relative overflow-hidden bg-[#edf2f9] dark:bg-[#070c18] text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="layout-root w-full relative overflow-hidden bg-[#edf2f9] dark:bg-[#070c18] text-slate-900 dark:text-slate-100 transition-colors duration-300">
       <Navbar />
 
+      {/* Main content — full screen on map, padded on other views */}
       <main className="w-full h-full">
         <AnimatePresence mode="wait">
           <motion.div

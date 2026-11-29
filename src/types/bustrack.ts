@@ -239,18 +239,6 @@ export interface Alert {
   lng: number;
 }
 
-export interface DispatchMessage {
-  id: string;
-  busId: string;
-  numberPlate: string;
-  driverName: string;
-  priority: 'routine' | 'advisory' | 'urgent';
-  message: string;
-  timestamp: string;
-  status: 'delivered' | 'acknowledged';
-  sender: string;
-}
-
 export interface CityWeather {
   city: string;
   lat: number;

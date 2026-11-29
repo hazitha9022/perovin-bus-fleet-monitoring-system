@@ -697,7 +697,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
 
       {/* Speed Corridor Legend Pill (Shown only when Speed Corridors overlay is active) */}
       {mapOverlays.showSpeedCorridors && (
-        <div className="fixed left-[84px] bottom-[96px] z-[430] px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-[#0d1628]/90 backdrop-blur-xl border border-white/95 dark:border-white/15 shadow-lg flex items-center gap-3 text-[10.5px] font-display font-bold text-slate-700 dark:text-slate-200">
+        <div className="fixed left-3 lg:left-[84px] bottom-[84px] lg:bottom-[96px] z-[430] max-w-[calc(100vw-4.75rem)] px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-[#0d1628]/90 backdrop-blur-xl border border-white/95 dark:border-white/15 shadow-lg flex flex-wrap items-center gap-2 sm:gap-3 text-[10.5px] font-display font-bold text-slate-700 dark:text-slate-200">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
             Free Flow (&ge;56 km/h)
@@ -715,8 +715,9 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
 
       {/* Floating Glassmorphic Navigation, Zoom, Street View Pegman & Google Layers Popover */}
       <div
-        style={{ right: selectedBusId ? '382px' : '20px' }}
-        className="flex flex-col items-center gap-2.5 absolute bottom-[98px] z-[435] transition-all duration-300"
+        className={`flex flex-col items-center gap-2 sm:gap-2.5 absolute bottom-[84px] lg:bottom-[98px] z-[435] transition-all duration-300 right-3 sm:right-5 ${
+          selectedBusId ? 'lg:right-[382px]' : ''
+        }`}
       >
         <button
           type="button"
@@ -786,7 +787,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           </button>
 
           {showLayerMenu && (
-            <div className="absolute right-12 bottom-0 w-76 min-w-[292px] rounded-3xl lal-glass-panel p-4 space-y-3.5 text-xs">
+            <div className="absolute right-12 bottom-0 w-72 sm:w-76 max-w-[calc(100vw-4.5rem)] rounded-3xl lal-glass-panel p-3.5 sm:p-4 space-y-3.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Globe2 className="w-4 h-4 text-red-500" />

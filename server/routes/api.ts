@@ -7,7 +7,6 @@ import { fleetSimulator } from '../simulator/gpsSimulator';
 import { hardwareRouter } from './hardwareApi';
 import type {
   CityWeather,
-  DispatchMessage,
   GPSIngestPayload,
 } from '../../src/types/bustrack';
 import { SEED_WEATHER_CITIES } from '../../src/data/seedData';
@@ -16,7 +15,6 @@ import { validateSriLankaPlate } from '../../src/utils/geo';
 export const apiRouter = express.Router();
 
 let weatherCache: { expiresAt: number; cities: CityWeather[] } | null = null;
-const dispatchAuditLog: DispatchMessage[] = [];
 
 const authRateLimiter = createRateLimiter({
   windowMs: 60_000,
@@ -274,33 +272,6 @@ apiRouter.get('/weather/sri-lanka', async (_req, res) => {
   }
 
   res.json({ source: 'sri_lanka_baseline', cities: SEED_WEATHER_CITIES });
-});
-
-// Driver Dispatch Messaging & Control Room Audit Endpoint
-apiRouter.post('/dispatch/send', (req, res) => {
-  const body = req.body as Partial<DispatchMessage>;
-  if (!body?.busId || !body?.message) {
-    res.status(400).json({ error: 'busId and message are required.' });
-    return;
-  }
-  const entry: DispatchMessage = {
-    id: body.id || `dsp-${Date.now()}`,
-    busId: body.busId,
-    numberPlate: body.numberPlate || body.busId,
-    driverName: body.driverName || 'Assigned Operator',
-    priority: body.priority || 'routine',
-    message: String(body.message).slice(0, 280),
-    timestamp: body.timestamp || new Date().toISOString(),
-    status: 'delivered',
-    sender: body.sender || 'Fleet Control Room',
-  };
-  dispatchAuditLog.unshift(entry);
-  if (dispatchAuditLog.length > 100) dispatchAuditLog.length = 100;
-  res.json({ status: 'ok', dispatch: entry });
-});
-
-apiRouter.get('/dispatch/logs', (_req, res) => {
-  res.json({ logs: dispatchAuditLog });
 });
 
 // Executive Analytics Summary Endpoint

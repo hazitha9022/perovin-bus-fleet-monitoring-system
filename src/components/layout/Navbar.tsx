@@ -1,5 +1,5 @@
-import React from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   MapPin,
   BarChart3,
@@ -11,6 +11,7 @@ import {
   Moon,
   Cpu,
   Search,
+  X,
 } from 'lucide-react';
 import { useBusStore } from '../../store/useBusStore';
 import { useHardwareStore } from '../../store/useHardwareStore';
@@ -39,6 +40,16 @@ export const Navbar: React.FC = () => {
   const t = TRANSLATIONS[lang];
   const systemMode = useHardwareStore((s) => s.systemMode);
   const unreadAlerts = alerts.filter((a) => !a.acknowledged).length;
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
 
   const handleMenuClick = (tabId: MainMenuTab) => {
     if (tabId === 'map') {
@@ -51,6 +62,11 @@ export const Navbar: React.FC = () => {
     } else {
       setActiveMenuTab(tabId);
     }
+  };
+
+  const handleMobileNavSelect = (tabId: MainMenuTab) => {
+    setActiveMenuTab(tabId);
+    setMobileNavOpen(false);
   };
 
   const topPills: {
@@ -67,28 +83,49 @@ export const Navbar: React.FC = () => {
   const dockItems: {
     id: MainMenuTab;
     title: string;
+    shortLabel: string;
     icon: React.FC<{ className?: string }>;
   }[] = [
     {
       id: 'map',
       title: `${t.menu.liveTracking} (${showLeftPanel ? 'Hide' : 'Show'} Panel)`,
+      shortLabel: t.menu.liveTracking,
       icon: MapPin,
     },
-    { id: 'hardware', title: 'Hardware & Live 4-CH CCTV', icon: Cpu },
-    { id: 'analytics', title: t.menu.reports, icon: BarChart3 },
-    { id: 'manage', title: t.menu.manage, icon: Settings },
+    {
+      id: 'hardware',
+      title: 'Hardware & Live 4-CH CCTV',
+      shortLabel: 'Hardware & CCTV',
+      icon: Cpu,
+    },
+    {
+      id: 'analytics',
+      title: t.menu.reports,
+      shortLabel: t.menu.reports,
+      icon: BarChart3,
+    },
+    {
+      id: 'manage',
+      title: t.menu.manage,
+      shortLabel: t.menu.manage,
+      icon: Settings,
+    },
   ];
+
+  const activeDockItem =
+    dockItems.find((item) => item.id === activeMenuTab) || dockItems[0];
+  const ActiveMobileIcon = activeDockItem.icon;
 
   return (
     <>
       {/* Top Airy Spatial Glassmorphic Header Bar */}
-      <header className="fixed top-0 inset-x-0 h-[68px] z-[460] bg-white/68 dark:bg-[#050b17]/82 backdrop-blur-2xl border-b border-white/85 dark:border-white/12 shadow-[0_4px_24px_rgba(15,23,42,0.05)] px-5 flex items-center justify-between select-none transition-colors duration-300">
+      <header className="fixed top-0 inset-x-0 h-14 md:h-[68px] z-[460] bg-white/85 dark:bg-[#050b17]/88 backdrop-blur-2xl border-b border-white/85 dark:border-white/12 shadow-[0_4px_24px_rgba(15,23,42,0.06)] px-3 sm:px-5 flex items-center justify-between select-none transition-colors duration-300">
         {/* Top-Left Brand Header */}
         <div
           onClick={() => handleMenuClick('map')}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer group"
         >
-          <div className="w-9 h-9 rounded-xl bg-white/95 dark:bg-white p-1 shadow-sm border border-slate-200/70 flex items-center justify-center group-hover:scale-105 transition-transform">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 dark:bg-white p-1 shadow-sm border border-slate-200/70 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
             <img
               src="/ashok-leyland-logo.png"
               alt="Ashok Leyland Logo"
@@ -96,8 +133,8 @@ export const Navbar: React.FC = () => {
             />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-display font-extrabold text-[16.5px] md:text-[17.5px] text-slate-900 dark:text-white tracking-tight leading-tight">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <h1 className="font-display font-extrabold text-[14px] sm:text-[16.5px] md:text-[17.5px] text-slate-900 dark:text-white tracking-tight leading-tight">
                 Lanka Ashok Leyland
               </h1>
               <span
@@ -112,7 +149,7 @@ export const Navbar: React.FC = () => {
                 LIVE
               </span>
             </div>
-            <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <p className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400">
               {t.menu.subtitle}
             </p>
           </div>
@@ -155,7 +192,7 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Top-Right Glassmorphic Action Cluster */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Ctrl+K Command Palette Trigger */}
           <button
             type="button"
@@ -206,7 +243,7 @@ export const Navbar: React.FC = () => {
                 ? 'Switch to Light Mode (Spatial Glass)'
                 : 'Switch to Dark Mode (Spatial Glass)'
             }
-            className="w-10 h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform tap-target"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4 text-amber-400" />
@@ -221,7 +258,7 @@ export const Navbar: React.FC = () => {
             onClick={() => setShowAlertsDrawer(true)}
             aria-label="Open alerts"
             title="Overspeed, GPS Offline & Geofence Alerts"
-            className="relative w-10 h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
+            className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform tap-target"
           >
             <Bell className="w-4 h-4" />
             {unreadAlerts > 0 && (
@@ -239,7 +276,7 @@ export const Navbar: React.FC = () => {
             }
             aria-label="Company profile: Lanka Ashok Leyland"
             title="Lanka Ashok Leyland PLC — Corporate Portal"
-            className="pl-1.5 pr-3 py-1 rounded-full lal-glass-panel flex items-center gap-2 text-slate-800 dark:text-slate-100 hover:scale-[1.03] transition-transform"
+            className="pl-1 sm:pl-1.5 pr-2 sm:pr-3 py-1 rounded-full lal-glass-panel flex items-center gap-1.5 sm:gap-2 text-slate-800 dark:text-slate-100 hover:scale-[1.03] transition-transform tap-target"
           >
             <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center p-0.5 shadow-sm shrink-0">
               <img
@@ -256,10 +293,10 @@ export const Navbar: React.FC = () => {
         </div>
       </header>
 
-      {/* Left Vertical 5-Icon Spatial Glassmorphic Dock */}
+      {/* Left Vertical 5-Icon Spatial Glassmorphic Dock — desktop only (lg+) */}
       <nav
         aria-label="Main navigation"
-        className="fixed left-4 top-[82px] bottom-[98px] w-14 rounded-[28px] lal-glass-panel z-[460] flex flex-col items-center py-3.5 gap-3.5 select-none transition-colors duration-300"
+        className="hidden lg:flex fixed left-4 top-[82px] bottom-[98px] w-14 rounded-[28px] lal-glass-panel z-[460] flex-col items-center py-3.5 gap-3.5 select-none transition-colors duration-300"
       >
         {dockItems.map((item) => {
           const Icon = item.icon;
@@ -292,6 +329,108 @@ export const Navbar: React.FC = () => {
           );
         })}
       </nav>
+
+      {/* Mobile & Tablet (< lg): Folded Left-Corner Expandable Navigation Circle */}
+      <div className="lg:hidden">
+        <AnimatePresence>
+          {mobileNavOpen && (
+            <motion.div
+              key="mobile-nav-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setMobileNavOpen(false)}
+              className="fixed inset-0 z-[459] bg-slate-950/20 backdrop-blur-[1px]"
+              aria-hidden="true"
+            />
+          )}
+        </AnimatePresence>
+
+        <nav
+          aria-label="Main navigation"
+          className="fixed left-3 top-[66px] md:top-[82px] z-[460] select-none"
+        >
+          <AnimatePresence mode="wait">
+            {!mobileNavOpen ? (
+              <motion.button
+                key="mobile-nav-folded"
+                initial={{ opacity: 0, scale: 0.88 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.88 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-expanded="false"
+                aria-label={`Navigation menu (${activeDockItem.shortLabel})`}
+                title={`Open navigation menu (${activeDockItem.shortLabel})`}
+                className="relative w-11 h-11 rounded-full lal-glass-panel flex items-center justify-center shadow-lg tap-target hover:scale-105 active:scale-95 transition-transform"
+              >
+                <span className="w-9 h-9 rounded-full bg-gradient-to-b from-[#ef4444] to-[#dc2626] text-white shadow-[0_6px_16px_rgba(239,68,68,0.45)] flex items-center justify-center">
+                  <ActiveMobileIcon className="w-4 h-4" />
+                </span>
+                <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/20 shadow-sm flex items-center justify-center">
+                  <ChevronDown className="w-2.5 h-2.5 text-slate-700 dark:text-slate-200" />
+                </span>
+              </motion.button>
+            ) : (
+              <motion.div
+                key="mobile-nav-expanded"
+                initial={{ opacity: 0, scale: 0.9, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: -6 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                className="w-[228px] rounded-[26px] lal-glass-panel p-2 flex flex-col gap-1 shadow-2xl origin-top-left"
+              >
+                <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5 border-b border-slate-200/70 dark:border-white/10">
+                  <span className="text-[10px] font-display font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Menu
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="w-7 h-7 rounded-full bg-slate-200/75 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 flex items-center justify-center"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {dockItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = activeMenuTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleMobileNavSelect(item.id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`w-full min-h-[44px] px-2.5 py-2 rounded-2xl flex items-center gap-2.5 text-left transition-all ${
+                        active
+                          ? 'bg-gradient-to-r from-[#ef4444] to-[#dc2626] text-white shadow-[0_6px_16px_rgba(239,68,68,0.35)]'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-white/70 dark:hover:bg-white/10'
+                      }`}
+                    >
+                      <span
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="text-xs font-display font-bold truncate">
+                        {item.shortLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </nav>
+      </div>
     </>
   );
 };
