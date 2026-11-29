@@ -170,8 +170,8 @@ export const CommandPaletteModal: React.FC = () => {
       {
         id: 'act-analytics',
         category: 'Quick Action',
-        title: 'Open Enterprise Analytics & Digital Twin Health',
-        subtitle: 'LKR diesel cost, CO₂ footprint, brake/tire wear & printable audit report',
+        title: 'Open Trip History & Speed Report',
+        subtitle: 'Speed profile graph, distance summary, 3D route replay & CSV export',
         icon: BarChart3,
         onSelect: () => {
           close();

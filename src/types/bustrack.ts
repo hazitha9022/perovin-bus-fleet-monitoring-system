@@ -40,7 +40,7 @@ export interface StreetViewTarget {
 
 export type VehicleTrackingMode = 'simulation' | 'live_gps';
 
-export type MainMenuTab = 'map' | 'fleet' | 'hardware' | 'analytics' | 'manage';
+export type MainMenuTab = 'map' | 'hardware' | 'analytics' | 'manage';
 
 export type SriLankaProvince =
   | 'Western'
@@ -222,10 +222,7 @@ export interface Trip {
 export type AlertType =
   | 'overspeed'
   | 'device_offline'
-  | 'geofence_enter'
-  | 'fuel_theft'
-  | 'service_due'
-  | 'harsh_braking';
+  | 'geofence_enter';
 
 export interface Alert {
   id: string;

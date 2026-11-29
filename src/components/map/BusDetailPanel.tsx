@@ -8,7 +8,6 @@ import {
   X,
   MapPin,
   Gauge,
-  Fuel,
   PlusCircle,
   ArrowRight,
   Clock,
@@ -17,9 +16,6 @@ import {
   Camera,
   AlertTriangle,
   Globe2,
-  Users,
-  Snowflake,
-  HeartPulse,
   Send,
   MessageSquare,
   Compass,
@@ -292,48 +288,6 @@ export const BusDetailPanel: React.FC = () => {
                 </div>
               </div>
 
-              {/* Cabin Occupancy, AC Climate & Digital-Twin Health Strip */}
-              <div className="mt-2 grid grid-cols-3 gap-1.5 text-[10.5px]">
-                <div className="px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-[#111c33]/85 border border-slate-200/75 dark:border-white/10 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                  <div className="truncate">
-                    <div className="font-mono font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">
-                      {selectedBus.passengerCount ?? 36}/
-                      {selectedBus.seatCapacity ?? 54}
-                    </div>
-                    <div className="text-[9.5px] text-slate-400">Seats</div>
-                  </div>
-                </div>
-
-                <div className="px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-[#111c33]/85 border border-slate-200/75 dark:border-white/10 flex items-center gap-1.5">
-                  <Snowflake className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                  <div className="truncate">
-                    <div className="font-mono font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">
-                      {selectedBus.cabinTempC ?? 24}°C
-                    </div>
-                    <div className="text-[9.5px] text-slate-400">
-                      {selectedBus.acOn ? 'AC Active' : 'Vent'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-[#111c33]/85 border border-slate-200/75 dark:border-white/10 flex items-center gap-1.5">
-                  <HeartPulse
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      (selectedBus.healthScore ?? 88) < 60
-                        ? 'text-rose-500'
-                        : 'text-emerald-500'
-                    }`}
-                  />
-                  <div className="truncate">
-                    <div className="font-mono font-extrabold text-slate-900 dark:text-white leading-tight tabular-nums">
-                      {selectedBus.healthScore ?? 88}%
-                    </div>
-                    <div className="text-[9.5px] text-slate-400">Twin Health</div>
-                  </div>
-                </div>
-              </div>
-
               {/* Dual Operating Mode Switcher OR Real Hardware Telemetry Strip */}
               {selectedBus.dataSource === 'real_hardware' ||
               systemMode === 'real_hardware' ? (
@@ -405,8 +359,8 @@ export const BusDetailPanel: React.FC = () => {
                 </div>
               )}
 
-              {/* 4-Column Instrument Cluster: Speed | Travelled | Fuel | Engine */}
-              <div className="mt-2.5 grid grid-cols-4 gap-2">
+              {/* 3-Column GPS Instrument Cluster: Speed | Travelled | GPS Signal */}
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
                 <div className="py-2.5 px-1.5 rounded-2xl bg-white/92 dark:bg-[#111c33]/90 border border-slate-200/80 dark:border-white/10 shadow-sm flex flex-col items-center justify-center text-center">
                   <Gauge className="w-4 h-4 text-red-500 mb-1" />
                   <div className="text-slate-900 dark:text-white font-display font-black leading-none whitespace-nowrap tabular-nums">
@@ -450,50 +404,24 @@ export const BusDetailPanel: React.FC = () => {
                 </div>
 
                 <div className="py-2.5 px-1.5 rounded-2xl bg-white/92 dark:bg-[#111c33]/90 border border-slate-200/80 dark:border-white/10 shadow-sm flex flex-col items-center justify-center text-center">
-                  <Fuel className="w-4 h-4 text-amber-500 mb-1" />
-                  <div className="text-slate-900 dark:text-white font-display font-black leading-none whitespace-nowrap tabular-nums">
-                    <span className="text-[15px]">
-                      {selectedBus.fuelLevelPct}%
-                    </span>
-                  </div>
-                  <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mt-1 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        selectedBus.fuelLevelPct < 35
-                          ? 'bg-rose-500'
-                          : 'bg-emerald-500'
-                      }`}
-                      style={{ width: `${selectedBus.fuelLevelPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="py-2.5 px-1.5 rounded-2xl bg-white/92 dark:bg-[#111c33]/90 border border-slate-200/80 dark:border-white/10 shadow-sm flex flex-col items-center justify-center text-center">
-                  <svg
-                    className="w-4 h-4 text-emerald-500 mb-1"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <rect x="5" y="8" width="14" height="10" rx="2" />
-                    <path d="M9 8V5h6v3" />
-                    <path d="M2 12h3" />
-                    <path d="M19 12h3" />
-                  </svg>
-                  <div
-                    className={`text-[15px] font-display font-black leading-none ${
-                      selectedBus.engineOn
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-slate-400'
+                  <SatelliteDish
+                    className={`w-4 h-4 mb-1 ${
+                      selectedBus.isStaleLastKnown ||
+                      selectedBus.signalQuality === 'none' ||
+                      selectedBus.signalQuality === 'weak'
+                        ? 'text-rose-500'
+                        : 'text-emerald-500'
                     }`}
-                  >
-                    {selectedBus.engineOn ? t.rightCard.on : t.rightCard.off}
+                  />
+                  <div className="text-[13px] font-display font-black leading-none uppercase text-slate-900 dark:text-white">
+                    {selectedBus.isStaleLastKnown
+                      ? 'No Fix'
+                      : selectedBus.signalQuality || 'Good'}
                   </div>
                   <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-                    {t.rightCard.engine}
+                    {selectedBus.accuracyMeters != null
+                      ? `±${selectedBus.accuracyMeters}m`
+                      : t.rightCard.gps}
                   </span>
                 </div>
               </div>

@@ -7,7 +7,6 @@ import { ToastStack } from './components/layout/ToastStack';
 import { PassengerShareModal } from './components/layout/PassengerShareModal';
 import { CommandPaletteModal } from './components/layout/CommandPaletteModal';
 import { FleetMonitorView } from './components/fleet/FleetMonitorView';
-import { DashboardView } from './components/dashboard/DashboardView';
 import { HardwareView } from './components/hardware/HardwareView';
 import { EnterpriseAnalyticsView } from './components/reports/EnterpriseAnalyticsView';
 import { AlertsDrawer } from './components/alerts/AlertsView';
@@ -42,7 +41,6 @@ export const App: React.FC = () => {
             className="w-full h-full"
           >
             {activeMenuTab === 'map' && <FleetMonitorView />}
-            {activeMenuTab === 'fleet' && <DashboardView />}
             {activeMenuTab === 'hardware' && <HardwareView />}
             {activeMenuTab === 'analytics' && <EnterpriseAnalyticsView />}
             {activeMenuTab === 'manage' && <AdminManagementView />}

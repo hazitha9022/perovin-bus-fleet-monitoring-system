@@ -172,12 +172,6 @@ interface LALStoreState {
   addToast: (t: Omit<ToastNotification, 'id' | 'timestamp'>) => void;
   dismissToast: (id: string) => void;
 
-  // 4 Upgrade Actions
-  triggerFuelTheftSimulation: (busId: string) => void;
-  refuelBusTank: (busId: string) => void;
-  completeWorkshopService: (busId: string) => void;
-  recordHarshBrakingEvent: (busId: string) => void;
-
   addBus: (input: {
     numberPlate: string;
     model: string;
@@ -987,15 +981,11 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
       overspeed: `${bus.numberPlate} Overspeeding (${bus.speedLimitKmh + 16} km/h)`,
       device_offline: `${bus.numberPlate} Offline (Weak Signal)`,
       geofence_enter: `${bus.numberPlate} Reached Town Checkpoint`,
-      fuel_theft: `Ultrasonic Fuel Theft Drop: ${bus.numberPlate} (-22L)`,
-      service_due: `10,000 km Service Interval Reached: ${bus.numberPlate}`,
-      harsh_braking: `Hill-Country Harsh Braking: ${bus.numberPlate}`,
     };
     const newAlert: Alert = {
       id: `alt-${Date.now()}`,
       type,
-      severity:
-        type === 'overspeed' || type === 'fuel_theft' ? 'critical' : 'warning',
+      severity: type === 'overspeed' ? 'critical' : 'warning',
       busId: bus.id,
       numberPlate: bus.numberPlate,
       title: titles[type],
@@ -1013,8 +1003,7 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
     get().addToast({
       title: newAlert.title,
       message: newAlert.message,
-      type:
-        type === 'overspeed' || type === 'fuel_theft' ? 'critical' : 'warning',
+      type: type === 'overspeed' ? 'critical' : 'warning',
       busId: bus.id,
     });
   },
@@ -1030,147 +1019,6 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
 
   dismissToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
-
-  // UPGRADE 1: Ultrasonic Fuel Sensor Theft Detection
-  triggerFuelTheftSimulation: (busId) => {
-    const bus = get().buses.find((b) => b.id === busId);
-    if (!bus) return;
-    const drop = 22;
-    const nextLiters = Math.max(15, bus.fuelLevelLiters - drop);
-    const nextPct = Math.round((nextLiters / bus.fuelTankCapacityLiters) * 100);
-
-    const alert: Alert = {
-      id: `alt-fuel-${Date.now()}`,
-      type: 'fuel_theft',
-      severity: 'critical',
-      busId: bus.id,
-      numberPlate: bus.numberPlate,
-      title: `Sudden Fuel Drop Detected: ${bus.numberPlate} (-${drop}L)`,
-      message: `Ultrasonic sensor on ${bus.model} detected a ${drop}L fuel drop near ${bus.currentTown}.`,
-      town: bus.currentTown,
-      timestamp: new Date().toISOString(),
-      acknowledged: false,
-      lat: bus.lat,
-      lng: bus.lng,
-    };
-
-    set((s) => ({
-      buses: s.buses.map((b) =>
-        b.id === busId
-          ? {
-              ...b,
-              fuelLevelLiters: nextLiters,
-              fuelLevelPct: nextPct,
-              fuelTheftDetected: true,
-              fuelDropLiters: (b.fuelDropLiters || 0) + drop,
-            }
-          : b
-      ),
-      alerts: [alert, ...s.alerts],
-    }));
-
-    get().addToast({
-      title: alert.title,
-      message: alert.message,
-      type: 'critical',
-      busId,
-    });
-  },
-
-  refuelBusTank: (busId) => {
-    set((s) => ({
-      buses: s.buses.map((b) =>
-        b.id === busId
-          ? {
-              ...b,
-              fuelLevelLiters: 240,
-              fuelLevelPct: 96,
-              fuelTheftDetected: false,
-              fuelDropLiters: 0,
-            }
-          : b
-      ),
-    }));
-    const bus = get().buses.find((b) => b.id === busId);
-    get().addToast({
-      title: `Tank Refueled: ${bus?.numberPlate}`,
-      message: 'Ultrasonic fuel sensor calibrated to 240L (96%).',
-      type: 'success',
-    });
-  },
-
-  // UPGRADE 2: Automated Driver Behavior Scorecard Event
-  recordHarshBrakingEvent: (busId) => {
-    const bus = get().buses.find((b) => b.id === busId);
-    if (!bus) return;
-    const nextBraking = bus.harshBrakingCountWeek + 1;
-    const nextScore = computeSafetyScore(
-      bus.overspeedCountWeek,
-      nextBraking,
-      bus.excessiveIdleMinsWeek
-    );
-
-    set((s) => ({
-      buses: s.buses.map((b) =>
-        b.id === busId
-          ? {
-              ...b,
-              harshBrakingCountWeek: nextBraking,
-              driverSafetyScore: nextScore,
-            }
-          : b
-      ),
-      drivers: s.drivers.map((d) =>
-        d.assignedBusId === busId
-          ? {
-              ...d,
-              harshBrakingCountWeek: nextBraking,
-              safetyScore: nextScore,
-            }
-          : d
-      ),
-    }));
-
-    get().addToast({
-      title: `Hill-Country Harsh Braking Logged (${bus.numberPlate})`,
-      message: `Driver ${bus.driverName} weekly safety score updated to ${nextScore}/100.`,
-      type: 'warning',
-      busId,
-    });
-  },
-
-  // UPGRADE 3: Odometer 10,000 km Workshop Service Completion
-  completeWorkshopService: (busId) => {
-    const bus = get().buses.find((b) => b.id === busId);
-    if (!bus) return;
-
-    set((s) => ({
-      buses: s.buses.map((b) =>
-        b.id === busId
-          ? {
-              ...b,
-              lastServiceKm: b.odometerKm,
-              nextServiceDueKm: b.odometerKm + 10000,
-              serviceStatus: 'ok',
-              oilLifePct: 100,
-              brakePadWearPct: 96,
-              healthScore: 95,
-              predictedFailureRisk: 'low',
-              dtcCodes: [],
-            }
-          : b
-      ),
-    }));
-
-    get().addToast({
-      title: `10,000 km Service Logged (${bus.numberPlate})`,
-      message: `Serviced at ${bus.workshopLocation}. Next due at ${(
-        bus.odometerKm + 10000
-      ).toLocaleString()} km.`,
-      type: 'success',
-      busId,
-    });
-  },
 
   addBus: (input) => {
     const state = get();

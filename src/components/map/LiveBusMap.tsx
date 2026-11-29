@@ -364,7 +364,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
     for (const b of visibleBuses) {
       if (b.id === selectedBusId) continue;
       picked.push(b);
-      if (picked.length >= 5) break;
+      if (picked.length >= 10) break;
     }
     return picked;
   }, [

@@ -9,11 +9,8 @@ import {
   Play,
   Pause,
   Power,
-  Wrench,
   Calendar,
   X,
-  Users,
-  HeartPulse,
   CloudRain,
   CloudFog,
   Sun,
@@ -108,14 +105,6 @@ export const FleetMonitorView: React.FC = () => {
     return baseVisibleBuses.filter((b) => b.province === provinceFilter);
   }, [baseVisibleBuses, provinceFilter]);
 
-  const serviceDueCount = useMemo(
-    () =>
-      activeFleet.filter(
-        (b) => b.serviceStatus === 'overdue' || b.serviceStatus === 'due_soon'
-      ).length,
-    [activeFleet]
-  );
-
   const displayCounts =
     systemMode === 'real_hardware'
       ? {
@@ -125,7 +114,6 @@ export const FleetMonitorView: React.FC = () => {
           ).length,
           idle: activeFleet.filter((b) => b.status === 'idle').length,
           offline: overview?.offlineBuses ?? 0,
-          maintenance: overview?.hardwareErrors ?? 0,
         }
       : {
           all: activeFleet.length,
@@ -136,7 +124,6 @@ export const FleetMonitorView: React.FC = () => {
           offline: activeFleet.filter(
             (b) => b.status === 'offline' || b.status === 'parked'
           ).length,
-          maintenance: Math.max(4, serviceDueCount),
         };
 
   return (
@@ -351,26 +338,6 @@ export const FleetMonitorView: React.FC = () => {
                           <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 truncate mt-1">
                             {bus.startTown} → {bus.endTown}
                           </div>
-                          {bus.seatCapacity && (
-                            <div className="flex items-center gap-2.5 text-[10px] text-slate-400 mt-0.5 font-mono tabular-nums">
-                              <span className="inline-flex items-center gap-0.5">
-                                <Users className="w-3 h-3" />
-                                {bus.passengerCount ?? 0}/{bus.seatCapacity}
-                              </span>
-                              {bus.healthScore !== undefined && (
-                                <span
-                                  className={`inline-flex items-center gap-0.5 ${
-                                    bus.healthScore < 60
-                                      ? 'text-rose-500 font-bold'
-                                      : 'text-emerald-600 dark:text-emerald-400'
-                                  }`}
-                                >
-                                  <HeartPulse className="w-3 h-3" />
-                                  {bus.healthScore}%
-                                </span>
-                              )}
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -527,7 +494,7 @@ export const FleetMonitorView: React.FC = () => {
       {/* Single Unified Full-Width Bottom Spatial Glass Status + Weather + Live SLST Clock Capsule */}
       <div
         aria-label="Fleet status summary, Sri Lanka weather, and live SLST clock"
-        className="fixed left-4 right-4 bottom-4 h-[68px] rounded-[24px] lal-glass-panel z-[445] grid grid-cols-7 divide-x divide-slate-200/75 dark:divide-white/10 items-center px-3 select-none transition-all duration-300 overflow-x-auto no-scrollbar"
+        className="fixed left-4 right-4 bottom-4 h-[68px] rounded-[24px] lal-glass-panel z-[445] grid grid-cols-6 divide-x divide-slate-200/75 dark:divide-white/10 items-center px-3 select-none transition-all duration-300 overflow-x-auto no-scrollbar"
       >
         {/* 1. Total Buses */}
         <button
@@ -633,27 +600,7 @@ export const FleetMonitorView: React.FC = () => {
           </div>
         </button>
 
-        {/* 5. Maintenance */}
-        <button
-          type="button"
-          onClick={() => setActiveMenuTab('fleet')}
-          title="View 10,000 km Workshop Service & Maintenance Queue"
-          className="flex items-center justify-center gap-3 px-2 py-1.5 rounded-2xl hover:bg-slate-100/60 dark:hover:bg-white/5 transition-all text-left"
-        >
-          <div className="w-9 h-9 rounded-xl bg-rose-500/12 dark:bg-rose-500/20 border border-rose-200/80 dark:border-rose-500/30 flex items-center justify-center text-red-500 shrink-0">
-            <Wrench className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
-              {displayCounts.maintenance}
-            </div>
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap">
-              {t.bottomBar.maintenance}
-            </div>
-          </div>
-        </button>
-
-        {/* 6. Live Multi-City Sri Lanka Weather (Click for 6-City Popover) */}
+        {/* 5. Live Multi-City Sri Lanka Weather (Click for 6-City Popover) */}
         <button
           type="button"
           onClick={() => setShowWeatherPopover((v) => !v)}

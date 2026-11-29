@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import {
   MapPin,
-  Bus as BusIcon,
   BarChart3,
   Settings,
   Bell,
@@ -60,7 +59,6 @@ export const Navbar: React.FC = () => {
     icon: React.FC<{ className?: string }>;
   }[] = [
     { id: 'map', label: t.menu.liveTracking, icon: Radio },
-    { id: 'fleet', label: t.menu.fleet, icon: BusIcon },
     { id: 'hardware', label: 'Hardware & CCTV', icon: Cpu },
     { id: 'analytics', label: t.menu.reports, icon: BarChart3 },
     { id: 'manage', label: t.menu.manage, icon: Settings },
@@ -76,7 +74,6 @@ export const Navbar: React.FC = () => {
       title: `${t.menu.liveTracking} (${showLeftPanel ? 'Hide' : 'Show'} Panel)`,
       icon: MapPin,
     },
-    { id: 'fleet', title: t.menu.fleet, icon: BusIcon },
     { id: 'hardware', title: 'Hardware & Live 4-CH CCTV', icon: Cpu },
     { id: 'analytics', title: t.menu.reports, icon: BarChart3 },
     { id: 'manage', title: t.menu.manage, icon: Settings },
@@ -223,7 +220,7 @@ export const Navbar: React.FC = () => {
             type="button"
             onClick={() => setShowAlertsDrawer(true)}
             aria-label="Open alerts"
-            title="CAN-Bus Fuel Theft, 10,000 km Service & Overspeed Alerts"
+            title="Overspeed, GPS Offline & Geofence Alerts"
             className="relative w-10 h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:scale-105 transition-transform"
           >
             <Bell className="w-4 h-4" />

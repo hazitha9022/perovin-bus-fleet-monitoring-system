@@ -75,7 +75,7 @@ export const TRANSLATIONS: Record<SupportedLang, TranslationDictionary> = {
       live: 'Live',
       liveTracking: 'Live Tracking',
       fleet: 'Fleet',
-      reports: 'Reports',
+      reports: 'Trip History',
       manage: 'Manage',
       map: 'Map',
       satellite: 'Satellite',
