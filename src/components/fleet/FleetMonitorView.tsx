@@ -349,7 +349,7 @@ export const FleetMonitorView: React.FC = () => {
   );
 
   return (
-    <div className="relative w-full h-screen overflow-hidden bg-[#bce0fb] dark:bg-[#050a14] transition-colors duration-300">
+    <div className="relative w-full h-[100dvh] overflow-hidden bg-[#bce0fb] dark:bg-[#050a14] transition-colors duration-300">
       {/* Full-Screen Sri Lanka Map */}
       <LiveBusMap className="w-full h-full" />
 

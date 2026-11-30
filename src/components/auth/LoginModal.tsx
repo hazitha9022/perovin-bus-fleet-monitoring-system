@@ -36,20 +36,20 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#edf2f9] dark:bg-[#070c18] relative overflow-hidden flex items-center justify-center p-4 sm:p-6 select-none transition-colors duration-300">
+    <div className="min-h-[100dvh] w-full bg-[#edf2f9] dark:bg-[#070c18] relative overflow-x-hidden flex items-center justify-center p-3 sm:p-6 select-none transition-colors duration-300">
 
       <motion.div
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="w-full max-w-5xl rounded-[36px] lal-glass-panel overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10"
+        className="w-full max-w-5xl rounded-[28px] sm:rounded-[36px] lal-glass-panel overflow-hidden grid grid-cols-1 lg:grid-cols-12 relative z-10"
       >
         {/* Left Cinematic 3D Coach & Telemetry Showcase Column */}
-        <div className="lg:col-span-7 relative bg-gradient-to-br from-slate-950 via-[#0b1528] to-[#130912] text-white p-7 sm:p-9 flex flex-col justify-between overflow-hidden">
+        <div className="lg:col-span-7 relative bg-gradient-to-br from-slate-950 via-[#0b1528] to-[#130912] text-white p-5 sm:p-9 flex flex-col justify-between overflow-hidden">
           <div className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_70%_30%,rgba(239,68,68,0.42),transparent_60%)]" />
 
           {/* Brand Top Strip */}
-          <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0">
                 <img
@@ -144,7 +144,7 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Right Corporate Authentication Column */}
-        <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between bg-white/70 dark:bg-[#091224]/85">
+        <div className="lg:col-span-5 p-5 sm:p-9 flex flex-col justify-between bg-white/70 dark:bg-[#091224]/85">
           <div className="space-y-5">
             {/* Access Badges */}
             <div className="flex flex-wrap items-center gap-2">
