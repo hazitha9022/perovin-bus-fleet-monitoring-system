@@ -46,6 +46,7 @@ import type {
 import {
   SRI_LANKA_CENTER,
   formatSriLankaPlate,
+  getInitialIslandView,
   interpolateAlongPolyline,
   resolveNearestSriLankaTown,
 } from '../utils/geo';
@@ -81,6 +82,7 @@ interface LALStoreState {
   socketConnected: boolean;
   showAlertsDrawer: boolean;
   showLeftPanel: boolean;
+  mapFullscreen: boolean;
   showCommandPalette: boolean;
   shareModalBusId: string | null;
   streetViewTarget: StreetViewTarget | null;
@@ -118,6 +120,8 @@ interface LALStoreState {
   setShowAlertsDrawer: (open: boolean) => void;
   toggleLeftPanel: () => void;
   setShowLeftPanel: (open: boolean) => void;
+  toggleMapFullscreen: () => void;
+  setMapFullscreen: (fullscreen: boolean) => void;
   setShowCommandPalette: (open: boolean) => void;
   openShareModal: (busId: string) => void;
   closeShareModal: () => void;
@@ -279,6 +283,7 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
   socketConnected: false,
   showAlertsDrawer: false,
   showLeftPanel: false,
+  mapFullscreen: false,
   showCommandPalette: false,
   shareModalBusId: null,
   streetViewTarget: null,
@@ -293,8 +298,8 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
 
   selectedBusId: null,
   followBusId: null,
-  mapCenter: [7.76, 80.32],
-  mapZoom: 8,
+  mapCenter: getInitialIslandView().center,
+  mapZoom: getInitialIslandView().zoom,
 
   searchQuery: '',
   filterStatus: 'all',
@@ -394,10 +399,15 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
       currentUser: null,
       authToken: null,
       authError: null,
+      mapFullscreen: false,
     });
   },
 
-  setActiveMenuTab: (activeMenuTab) => set({ activeMenuTab }),
+  setActiveMenuTab: (activeMenuTab) =>
+    set((s) => ({
+      activeMenuTab,
+      mapFullscreen: activeMenuTab === 'map' ? s.mapFullscreen : false,
+    })),
 
   toggleTheme: () => {
     const curLayer = get().mapLayer;
@@ -441,6 +451,12 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
   setShowAlertsDrawer: (showAlertsDrawer) => set({ showAlertsDrawer }),
   toggleLeftPanel: () => set((s) => ({ showLeftPanel: !s.showLeftPanel })),
   setShowLeftPanel: (showLeftPanel) => set({ showLeftPanel }),
+  toggleMapFullscreen: () =>
+    set((s) => ({
+      mapFullscreen: !s.mapFullscreen,
+      activeMenuTab: 'map',
+    })),
+  setMapFullscreen: (mapFullscreen) => set({ mapFullscreen }),
   setShowCommandPalette: (showCommandPalette) => set({ showCommandPalette }),
   openShareModal: (busId) => set({ shareModalBusId: busId }),
   closeShareModal: () => set({ shareModalBusId: null }),

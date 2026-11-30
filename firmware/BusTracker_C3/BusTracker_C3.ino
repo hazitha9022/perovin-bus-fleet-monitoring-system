@@ -10,7 +10,7 @@
 #include <cstdlib>
 
 // ============================================================================
-// BusTracker ESP32-C3 Universal Fleet Firmware (v4.1 - Zero-Touch Plug & Claim)
+// BusTracker ESP32-C3 Universal Fleet Firmware (v4.3 - Zero-Touch Plug & Claim)
 // ============================================================================
 // Flash this EXACT sketch to all 100 ESP32-C3 trackers without changing IDs.
 // Each board generates its own unique ID from its eFuse MAC (ESP32-XXXXXXXXXXXX),
@@ -24,16 +24,16 @@
 // ============================================================================
 
 // Default fleet settings (can also be changed per bus anytime at /setup)
-constexpr char DEFAULT_STA_SSID[] = "Coach-WiFi-2.4G";
-constexpr char DEFAULT_STA_PASS[] = "YOUR_ROUTER_PASSWORD";
-constexpr char DEFAULT_SERVER_URL[] = "http://192.168.1.100:4000";
+constexpr char DEFAULT_STA_SSID[] = "REDMI";
+constexpr char DEFAULT_STA_PASS[] = "12345678";
+constexpr char DEFAULT_SERVER_URL[] = "http://104.64.219.100";
 constexpr char DEFAULT_PROVISION_KEY[] = "perovin-fleet-provision-2026";
 constexpr uint32_t DEFAULT_PUSH_INTERVAL_MS = 2000;
 constexpr uint32_t NO_FIX_HEARTBEAT_MS = 15000;
 
 constexpr char AP_PASSWORD[] = "BusTrack2026";
 constexpr int GPS_RX = 4;  // Connect GPS TX to GPIO4.
-constexpr int GPS_TX = 5;  // Connect GPS RX to GPIO5.
+constexpr int GPS_TX = 5;  // Connect GPS RX to GPIO5 (ESP GPIO5 sends commands to GPS RX).
 constexpr uint32_t MAX_AGE_MS = 3500;
 
 WebServer server(80);
@@ -133,6 +133,104 @@ void completeSky() {
     skyAt = millis();
 }
 
+// A receiver restart may restore its original baud. Scan only while NMEA is silent.
+enum class RateStep { Idle, ReadPort, WaitLink, CheckRate };
+RateStep rateStep = RateStep::Idle;
+uint32_t gpsBaud = 9600, phaseAt = 0, baudAt = 0, startingEpoch = 0;
+uint8_t requestedHz = 1, portConfig[20];
+const char* rateStatus = "Ready";
+
+void sendConfig(uint8_t id, const uint8_t* payload, uint8_t size) {
+    uint8_t frame[28] = {0xb5, 0x62, 0x06, id, size, 0};
+    memcpy(frame + 6, payload, size);
+    uint8_t a = 0, b = 0;
+    for (unsigned i = 2; i < 6u + size; ++i) { a += frame[i]; b += a; }
+    frame[6 + size] = a;
+    frame[7 + size] = b;
+    Serial1.write(frame, size + 8);
+}
+
+void requestRate() {
+    uint16_t ms = 1000 / requestedHz;
+    uint8_t payload[] = {uint8_t(ms), uint8_t(ms >> 8), 1, 0, 1, 0};
+    sendConfig(0x08, payload, sizeof(payload));
+    startingEpoch = epochCount;
+    phaseAt = millis();
+    rateStep = RateStep::CheckRate;
+    rateStatus = "Checking measured RMC rate...";
+}
+
+void pollPort() {
+    const uint8_t uart1 = 1;
+    rateStep = RateStep::ReadPort;
+    phaseAt = millis();
+    rateStatus = "Reading GPS UART settings...";
+    sendConfig(0, &uart1, 1);
+}
+
+bool bootRatePending = true;
+
+void beginRateChange(uint8_t hz) {
+    requestedHz = hz;
+    if (hz == 5 && gpsBaud == 9600) pollPort();
+    else requestRate();
+}
+
+void startRate(uint8_t hz) {
+    if (rateStep != RateStep::Idle || !epochCount || millis() - lastEpochMs > 2500) {
+        server.send(409, "text/plain", "Wait for live RMC data and the current test to finish.");
+        return;
+    }
+    bootRatePending = false;
+    beginRateChange(hz);
+    server.send(202, "text/plain", rateStatus);
+}
+
+void changePort() {
+    uint32_t target = requestedHz == 5 ? 115200 : 9600;
+    if (portConfig[0] != 1) return;
+    for (unsigned i = 0; i < 4; ++i) portConfig[8 + i] = uint8_t(target >> (8 * i));
+    sendConfig(0, portConfig, sizeof(portConfig));
+    Serial1.flush();
+    Serial1.updateBaudRate(target);
+    gpsBaud = target;
+    startingEpoch = epochCount;
+    phaseAt = baudAt = millis();
+    rateStep = RateStep::WaitLink;
+    rateStatus = "Checking GPS link at new baud...";
+}
+
+void serviceRate() {
+    uint32_t now = millis();
+    if (rateStep == RateStep::WaitLink && epochCount - startingEpoch >= 2) {
+        if (requestedHz == 5) requestRate();
+        else { rateStep = RateStep::Idle; rateStatus = "1 Hz verified, UART at 9600"; }
+    }
+    if (rateStep == RateStep::CheckRate && epochCount - startingEpoch >= 9) {
+        unsigned long span = 0;
+        for (auto t : recentPeriods) span += t;
+        float measured = span ? 8000.0f / span : 0;
+        if (measured > requestedHz * 0.90f && measured < requestedHz * 1.10f) {
+            if (requestedHz == 1 && gpsBaud != 9600) pollPort();
+            else { rateStep = RateStep::Idle; rateStatus = requestedHz == 5 ? "5 Hz verified" : "1 Hz verified"; }
+        }
+    }
+    if (rateStep != RateStep::Idle && millis() - phaseAt > 14000) {
+        switch (rateStep) {
+            case RateStep::ReadPort: rateStatus = "No UBX UART settings reply. Check receiver info and wiring below."; break;
+            case RateStep::WaitLink: rateStatus = "Baud change unconfirmed: no fresh RMC stream at the requested baud."; break;
+            case RateStep::CheckRate: rateStatus = "Requested rate unconfirmed. Check measured receiver output."; break;
+            case RateStep::Idle: break;
+        }
+        rateStep = RateStep::Idle;
+    }
+    if (rateStep == RateStep::Idle && now - lastEpochMs > 4000 && now - baudAt > 4000) {
+        gpsBaud = gpsBaud == 9600 ? 115200 : 9600;
+        Serial1.updateBaudRate(gpsBaud);
+        baudAt = now;
+    }
+}
+
 // Read interleaved UBX frames, retaining only the fields needed from NAV-PVT.
 bool readUbx(uint8_t byte) {
     static unsigned state = 0, index = 0, size = 0;
@@ -160,6 +258,7 @@ bool readUbx(uint8_t byte) {
             break;
         case 6:
             if (cls == 0x0a && id == 4 && index < sizeof(versionFrame)) versionFrame[index] = byte;
+            if (cls == 6 && id == 0 && size == 20) portConfig[index] = byte;
             if (index == 20) fix = byte;
             if (index == 21) flags = byte;
             if (index >= 40 && index <= 43) estimate |= uint32_t(byte) << (8 * (index - 40));
@@ -167,6 +266,7 @@ bool readUbx(uint8_t byte) {
             break;
         case 7: receivedA = byte; state++; break;
         case 8:
+            if (rateStep == RateStep::ReadPort && cls == 6 && id == 0 && size == 20 && receivedA == ckA && byte == ckB) changePort();
             if (cls == 0x0a && id == 4 && size >= 40 && receivedA == ckA && byte == ckB) saveIdentity(size);
             if (cls == 1 && id == 7 && size == 92 && receivedA == ckA && byte == ckB) {
                 accuracyValid = (flags & 1) && fix >= 2 && fix <= 4;
@@ -333,9 +433,15 @@ void saveDeviceKey(const String& key) {
 }
 
 void startStaWifi() {
-    if (!cfg.staSsid.length() || cfg.staSsid == "YOUR_WIFI_SSID") return;
-    WiFi.begin(cfg.staSsid.c_str(), cfg.staPass.c_str());
     lastWifiReconnectMs = millis();
+    if (!cfg.staSsid.length() || cfg.staSsid == "YOUR_WIFI_SSID" ||
+        cfg.staPass == "YOUR_ROUTER_PASSWORD") {
+        return;
+    }
+    WiFi.disconnect(false);
+    WiFi.begin(cfg.staSsid.c_str(), cfg.staPass.c_str());
+    Serial.print("Wi-Fi connecting to: ");
+    Serial.println(cfg.staSsid);
 }
 
 bool splitCsvFields(const char* sentence, char* scratch, size_t scratchSize, const char* fields[], int maxFields, int& count) {
@@ -436,8 +542,8 @@ bool provisionDevice() {
 
     String url = cfg.serverBaseUrl + "/api/hardware/gps/provision";
     String payload = "{\"deviceId\":\"" + jsonEscape(deviceId) + "\","
-                     "\"manufacturer\":\"ESP32-C3 + u-blox\","
-                     "\"model\":\"BusTracker-C3 v4.1\","
+                     "\"manufacturer\":\"ESP32-C3 + u-blox NEO-M8N\","
+                     "\"model\":\"BusTracker-C3 v4.3\","
                      "\"protocol\":\"wifi_http_json\","
                      "\"ssid\":\"" + jsonEscape(WiFi.SSID()) + "\","
                      "\"ip\":\"" + WiFi.localIP().toString() + "\","
@@ -599,6 +705,9 @@ void sendGps() {
     double total = 0;
     for (unsigned i = 0; i < periodCount; ++i) total += recentPeriods[i];
     unsigned long openGap = epochCount ? millis() - lastEpochMs : 0;
+    server.sendHeader("X-Rate-Status", rateStatus);
+    server.sendHeader("X-ESP-RX", String(GPS_RX));
+    server.sendHeader("X-ESP-TX", String(GPS_TX));
     server.sendHeader("X-Gps-Hz", String(openGap >= MAX_AGE_MS || !total ? 0.0 : 1000.0 * periodCount / total, 2));
     server.sendHeader("X-Gap", String(openGap > longestGap ? openGap : longestGap));
     server.sendHeader("X-Bad", String(badChecksum));
@@ -648,7 +757,7 @@ void sendSetupPage() {
     html += F("'><label>Wi-Fi Password</label>"
               "<input name='pass' type='password' value='");
     html += htmlEscape(cfg.staPass);
-    html += F("'><label>BusTracker Server URL (e.g. http://192.168.1.100:4000 or https://fleet.example.lk)</label>"
+    html += F("'><label>BusTracker Server URL (e.g. http://104.64.219.100 or https://fleet.example.lk)</label>"
               "<input name='server' required value='");
     html += htmlEscape(cfg.serverBaseUrl);
     html += F("'><label>Fleet Provision Key</label>"
@@ -666,17 +775,18 @@ void sendSetupPage() {
 }
 
 static const char PAGE[] PROGMEM = R"GPSPAGE(<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bus GPS · Satellite dashboard v4.1</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bus GPS · Satellite dashboard v4.3</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f5f2;color:#232526;font:16px "Inter",system-ui,sans-serif}header,main{max-width:1060px;margin:auto;padding:24px}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid #d8d6d1;font-weight:750}header b{background:#b72837;border-radius:9px;padding:8px 11px;color:white}header small{margin-left:auto;color:#5e6367}h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.06em;margin:15px 0}.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}button,a{font:inherit;font-weight:650}button{background:#af2434;color:white;padding:11px 18px;border:0;border-radius:8px;cursor:pointer}button:disabled{opacity:.55}#msg{color:#555}section{background:white;border:1px solid #d8d6d1;border-radius:15px;padding:20px}h2,p{margin:0}h2{font-size:16px}canvas{width:100%;height:260px;display:block;margin:12px 0}.foot,.cards{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.foot{color:#565a60;font-size:14px}a{color:#a51f30}.cards{margin:12px 0}.cards section{flex:1;min-width:145px}.cards strong{font:650 32px system-ui;display:block;margin-top:7px}.cards small{font-size:14px;color:#62666a}.coord{font-family:monospace}#fix{color:#9c2632}
 
 .signal{display:grid;grid-template-columns:92px 1fr 28px;align-items:center;gap:8px;margin:8px 0;font-size:13px;font-variant-numeric:tabular-nums}.signal div{height:8px;background:#eee;border-radius:6px;overflow:hidden}.signal i{background:#b02536;height:100%;display:block;transition:width .65s ease}.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.split small{color:#62666a}#signals{max-height:320px;overflow:auto}#sky{width:min(100%,320px);height:auto;margin:auto}#needle{display:inline-block;color:#b02536;transition:transform .65s ease,opacity .25s}#progress{width:100%;accent-color:#b02536}.cards strong{font-variant-numeric:tabular-nums}#clock{font-size:20px}@media(max-width:600px){.split{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 #lab{margin:16px 0}#lab p,#lab label{display:block;margin:10px 0}#lab input,#lab select{font:inherit;padding:7px}#lab button{margin:4px}#lab pre{white-space:pre-wrap}#results{max-height:220px;overflow:auto}</style>
-<header><b>↗</b> Bus tracker <a href="/setup" style="margin-left:12px;font-size:14px">Wi-Fi &amp; Fleet Setup</a> <small>ESP32-C3 · v4.1</small></header><main><h1>Satellite dashboard</h1>
+<header><b>↗️</b> Bus tracker <a href="/setup" style="margin-left:12px;font-size:14px">Wi-Fi &amp; Fleet Setup</a> <small>ESP32-C3 · v4.3</small></header><main><h1>Satellite dashboard</h1>
 <div class="bar"><span role="status" id="msg">Waiting for the GPS receiver…</span></div>
 <section id="lab"><h2>Field tests</h2>
 <p id="health">Waiting for receiver statistics…</p>
-<button id="identify">Read receiver info</button><pre id="identity"></pre>
+<button id="rate5">Set 5 Hz</button><button id="rate1">Restore 1 Hz</button><p id="rateStatus"></p>
+<p id="wiring"></p><button id="identify">Read receiver info</button><pre id="identity"></pre>
 <label>Test <select id="kind"><option value="A">Antenna A · 5 min</option><option value="B">Antenna B · 5 min</option><option value="recovery">Signal recovery</option><option value="motion">Park → move → stop</option><option value="reference">Known position · 10 min</option></select></label>
 <div id="reference" hidden><label>Reference latitude <input id="refLat" type="number" step="any" min="-90" max="90"></label> <label>Longitude <input id="refLon" type="number" step="any" min="-180" max="180"></label></div>
 <p id="instructions"></p>
@@ -684,7 +794,7 @@ static const char PAGE[] PROGMEM = R"GPSPAGE(<!doctype html>
 <p id="live" role="status"></p><div id="results"></div><small>Keep this page open. Export before refreshing. CSV includes coordinates.</small>
 </section>
 <div class="split"><section><h2>Satellite sky plot</h2><canvas id="sky" aria-label="Satellite positions: north up, centre overhead"></canvas><small>Centre is overhead · red dots used in fix</small></section><section><h2>Signals in view · <span id="visible">—</span></h2><small>Strongest signal per satellite (dB-Hz) · • used in fix</small><div id="signals"></div></section></div>
-<section><h2>Position trail</h2><canvas id="plot" aria-label="Recent positions relative to each other, north up"></canvas><div class="foot"><span id="coords" class="coord">Waiting for coordinates</span><a id="maps" hidden target="_blank" rel="noreferrer">Open in Google Maps ↗</a></div></section>
+<section><h2>Position trail</h2><canvas id="plot" aria-label="Recent positions relative to each other, north up"></canvas><div class="foot"><span id="coords" class="coord">Waiting for coordinates</span><a id="maps" hidden target="_blank" rel="noreferrer">Open in Google Maps ↗️</a></div></section>
 <div class="cards"><section><h2>Speed</h2><strong id="speed">—</strong><small>km/h</small></section><section><h2>GPS fix</h2><strong id="fix">—</strong><small id="time">UTC</small></section><section><h2>Satellites used</h2><strong id="sats">—</strong><small>From GGA</small></section><section><h2>HDOP</h2><strong id="hdop">—</strong><small>From GGA</small></section></div>
 <div class="cards"><section><h2>First fix after ESP boot</h2><strong id="first">—</strong><small>seconds</small></section><section><h2>Last GPS reading</h2><strong id="age">—</strong><small>seconds ago · RMC or GGA</small></section><section><h2>Altitude</h2><strong id="alt">—</strong><small>metres above mean sea level</small></section></div>
 <div class="cards"><section><h2>Course over ground</h2><strong><span id="needle">↑</span> <span id="course">—</span></strong><small>Clockwise from north</small></section><section><h2>Fix dimension</h2><strong id="mode">—</strong><small>From GSA</small></section><section><h2>Horizontal accuracy</h2><strong id="hacc">—</strong><small>Receiver estimate · metres (UBX)</small></section><section><h2>Sri Lanka time</h2><strong id="clock">—</strong><small>GPS date and time</small></section></div>
@@ -938,12 +1048,16 @@ el('csv').onclick=()=>{
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),a=document.createElement('a');
  a.href=url;a.download='bus-gps-tests.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
+for (const hz of [1,5]) el('rate'+hz).onclick=async()=>{
+ try { const reply=await fetch('/rate/'+hz,{method:'POST'}); if(!reply.ok) alert(await reply.text()); }
+ catch { alert('Reconnect to BusTracker-C3 Wi-Fi and try again.'); }
+};
 el('identify').onclick=async()=>{
  const button=el('identify');button.disabled=true;el('identity').textContent='Reading…';
  try{await fetch('/identity',{method:'POST'});for(let i=0;i<5;i++){
  await new Promise(resolve=>setTimeout(resolve,500));
  const reply=await fetch('/identity',{cache:'no-store'});if(reply.status===200){el('identity').textContent=await reply.text();return}}
- el('identity').textContent='No MON-VER reply. Check ESP GPIO5 → receiver RX and UBX protocol support.';
+ el('identity').textContent='No MON-VER reply. Check the displayed ESP TX wiring and receiver UBX support.';
  }catch{el('identity').textContent='ESP32 connection unavailable.'}finally{button.disabled=false}
 };
 
@@ -963,6 +1077,8 @@ async function refresh(){
   const uptime=Number(response.headers.get('X-Uptime'));
   if(lastBoard!==null && uptime<lastBoard && run)finish('ESP restarted');
   lastBoard=uptime;
+  el('wiring').textContent='GPS TX → ESP GPIO'+response.headers.get('X-ESP-RX')+' · ESP GPIO'+response.headers.get('X-ESP-TX')+' → GPS RX';
+  el('rateStatus').textContent=response.headers.get('X-Rate-Status');
   el('health').textContent='Receiver output '+response.headers.get('X-Gps-Hz')+' Hz · Longest RMC gap '+(Number(response.headers.get('X-Gap'))/1000).toFixed(2)+' s · NMEA checksum mismatches '+response.headers.get('X-Bad');
   if(run&&run.linkDown){logRow('wifi_restored');run.linkDown=false}
   fieldRead(frames);
@@ -993,6 +1109,7 @@ void setup() {
     loadConfig();
 
     WiFi.mode(WIFI_AP_STA);
+    WiFi.setSleep(false);
     if (!WiFi.softAP(apSsid.c_str(), AP_PASSWORD)) {
         Serial.println("Wi-Fi AP startup failed.");
     }
@@ -1007,7 +1124,7 @@ void setup() {
 
     server.on("/version", HTTP_GET, []() {
         server.sendHeader("Cache-Control", "no-store");
-        server.send(200, "text/plain", "BusTracker-C3 v4.1 (" + deviceId + ")");
+        server.send(200, "text/plain", "BusTracker-C3 v4.3 (" + deviceId + ")");
     });
     server.on("/status", HTTP_GET, []() {
         String json = "{\"deviceId\":\"" + jsonEscape(deviceId) + "\","
@@ -1040,7 +1157,6 @@ void setup() {
         cfg.staSsid.trim();
         cfg.provisionKey.trim();
         saveConfig();
-        WiFi.disconnect();
         startStaWifi();
         lastProvisionAttemptMs = 0;
         server.sendHeader("Location", "/setup");
@@ -1065,6 +1181,8 @@ void setup() {
         server.sendHeader("Cache-Control", "no-store");
         server.send(identity.length() ? 200 : 204, "text/plain", identity);
     });
+    server.on("/rate/5", HTTP_POST, []() { startRate(5); });
+    server.on("/rate/1", HTTP_POST, []() { startRate(1); });
     server.begin();
 }
 
@@ -1080,14 +1198,29 @@ void loop() {
     }
 
     readGps();
+    if (bootRatePending && epochCount >= 2 && millis() - lastEpochMs < 2500) {
+        bootRatePending = false;
+        beginRateChange(5);
+    }
+    serviceRate();
     server.handleClient();
 
+    static bool wasWifiConnected = false;
     if (WiFi.status() != WL_CONNECTED) {
-        if (now - lastWifiReconnectMs >= 10000) {
+        if (wasWifiConnected) {
+            wasWifiConnected = false;
+            Serial.println("Wi-Fi disconnected.");
+        }
+        if (now - lastWifiReconnectMs >= 20000) {
             startStaWifi();
         }
         delay(1);
         return;
+    }
+    if (!wasWifiConnected) {
+        wasWifiConnected = true;
+        Serial.print("Wi-Fi connected! IP: ");
+        Serial.println(WiFi.localIP());
     }
 
     if (!cfg.deviceKey.length()) {

@@ -28,6 +28,7 @@ export const Navbar: React.FC = () => {
     theme,
     socketConnected,
     showLeftPanel,
+    mapFullscreen,
     setActiveMenuTab,
     setShowAlertsDrawer,
     toggleLeftPanel,
@@ -115,6 +116,10 @@ export const Navbar: React.FC = () => {
   const activeDockItem =
     dockItems.find((item) => item.id === activeMenuTab) || dockItems[0];
   const ActiveMobileIcon = activeDockItem.icon;
+
+  if (mapFullscreen && activeMenuTab === 'map') {
+    return null;
+  }
 
   return (
     <>

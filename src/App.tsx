@@ -15,12 +15,47 @@ import { CctvGridModal } from './components/cctv/CctvGridModal';
 import { GoogleEarthStreetViewModal } from './components/map/GoogleEarthStreetViewModal';
 
 export const App: React.FC = () => {
-  const { isAuthenticated, activeMenuTab, initRealtime } = useBusStore();
+  const {
+    isAuthenticated,
+    activeMenuTab,
+    mapFullscreen,
+    setMapFullscreen,
+    initRealtime,
+  } = useBusStore();
 
   useEffect(() => {
     const cleanup = initRealtime();
     return cleanup;
   }, [initRealtime]);
+
+  useEffect(() => {
+    if (!mapFullscreen) return;
+    let enteredNative = Boolean(document.fullscreenElement);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMapFullscreen(false);
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        }
+      }
+    };
+    const onFsChange = () => {
+      if (document.fullscreenElement) {
+        enteredNative = true;
+      } else if (enteredNative) {
+        enteredNative = false;
+        setMapFullscreen(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('fullscreenchange', onFsChange);
+    };
+  }, [mapFullscreen, setMapFullscreen]);
 
   if (!isAuthenticated) {
     return <LoginScreen />;

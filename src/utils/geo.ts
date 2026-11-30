@@ -4,9 +4,40 @@ const EARTH_RADIUS_KM = 6371;
 
 export const SRI_LANKA_CENTER: [number, number] = [7.8731, 80.7718];
 export const SRI_LANKA_BOUNDS: [[number, number], [number, number]] = [
-  [5.75, 79.4],
-  [10.05, 82.05],
+  [5.45, 79.0],
+  [10.35, 82.45],
 ];
+
+/**
+ * Returns an ideal initial Sri Lanka overview [center, zoom] tuned to the viewport size
+ * so the entire island fits cleanly on phones without clipping east/west/north edges,
+ * while preserving the classic zoom-8 view on tablets, portrait monitors, and desktop.
+ */
+export function getInitialIslandView(
+  viewportWidth?: number,
+  viewportHeight?: number
+): { center: [number, number]; zoom: number } {
+  const w =
+    viewportWidth ??
+    (typeof window !== 'undefined' ? window.innerWidth : 1280);
+  const h =
+    viewportHeight ??
+    (typeof window !== 'undefined' ? window.innerHeight : 800);
+
+  if (w < 430) {
+    return { center: [7.88, 80.68], zoom: 7.25 };
+  }
+  if (w < 640) {
+    return { center: [7.88, 80.68], zoom: 7.5 };
+  }
+  if (w < 1024) {
+    return {
+      center: [7.85, 80.62],
+      zoom: h < 900 ? 7.5 : 8,
+    };
+  }
+  return { center: [7.76, 80.32], zoom: 8 };
+}
 
 export const SRI_LANKA_PROVINCES_DISTRICTS: Record<SriLankaProvince, string[]> = {
   Western: ['Colombo', 'Gampaha', 'Kalutara'],

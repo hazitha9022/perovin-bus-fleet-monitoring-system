@@ -21,6 +21,7 @@ import {
   Activity,
   Bus as BusIcon,
   X,
+  Maximize2,
 } from 'lucide-react';
 import {
   useActiveFleetBuses,
@@ -37,6 +38,7 @@ import type {
 import {
   SRI_LANKA_BOUNDS,
   calculateDistanceKm,
+  getInitialIslandView,
   slicePolylineBetweenProgress,
 } from '../../utils/geo';
 import { ThreeBusLayer } from './ThreeBusLayer';
@@ -152,6 +154,7 @@ const MapController: React.FC<{
   zoom: number;
   followBusId: string | null;
   pegmanMode: boolean;
+  mapFullscreen: boolean;
   onViewportChange: (zoom: number) => void;
   onStopFollow: () => void;
   onPegmanPick: (lat: number, lng: number) => void;
@@ -160,6 +163,7 @@ const MapController: React.FC<{
   zoom,
   followBusId,
   pegmanMode,
+  mapFullscreen,
   onViewportChange,
   onStopFollow,
   onPegmanPick,
@@ -198,6 +202,11 @@ const MapController: React.FC<{
   useEffect(() => {
     onViewportChange(map.getZoom());
   }, [map, onViewportChange]);
+
+  useEffect(() => {
+    const id = setTimeout(() => map.invalidateSize(), 180);
+    return () => clearTimeout(id);
+  }, [map, mapFullscreen]);
 
   return null;
 };
@@ -260,6 +269,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
     followBusId,
     mapCenter,
     mapZoom,
+    mapFullscreen,
     playbackActive,
     playbackTripId,
     playbackIndex,
@@ -268,6 +278,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
     toggleSelectBus,
     toggleFollowBus,
     setMapView,
+    setMapFullscreen,
     setMapLayer,
     toggleMapOverlay,
     openStreetViewAtPoint,
@@ -409,8 +420,10 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
       <MapContainer
         center={mapCenter}
         zoom={mapZoom}
-        minZoom={7}
+        minZoom={6.5}
         maxZoom={19}
+        zoomSnap={0.25}
+        zoomDelta={0.5}
         maxBounds={SRI_LANKA_BOUNDS}
         maxBoundsViscosity={0.85}
         zoomControl={false}
@@ -428,6 +441,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           zoom={mapZoom}
           followBusId={followBusId}
           pegmanMode={mapOverlays.streetViewPegmanMode}
+          mapFullscreen={mapFullscreen}
           onViewportChange={setCurrentZoom}
           onStopFollow={() => {
             if (followBusId) toggleFollowBus(followBusId);
@@ -695,8 +709,8 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
         />
       </MapContainer>
 
-      {/* Speed Corridor Legend Pill (Shown only when Speed Corridors overlay is active) */}
-      {mapOverlays.showSpeedCorridors && (
+      {/* Speed Corridor Legend Pill (Shown only when Speed Corridors overlay is active and not in clean fullscreen) */}
+      {!mapFullscreen && mapOverlays.showSpeedCorridors && (
         <div className="fixed left-3 lg:left-[84px] bottom-[84px] lg:bottom-[96px] z-[430] max-w-[calc(100vw-4.75rem)] px-3.5 py-2 rounded-2xl bg-white/90 dark:bg-[#0d1628]/90 backdrop-blur-xl border border-white/95 dark:border-white/15 shadow-lg flex flex-wrap items-center gap-2 sm:gap-3 text-[10.5px] font-display font-bold text-slate-700 dark:text-slate-200">
           <span className="flex items-center gap-1">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -713,15 +727,35 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
         </div>
       )}
 
-      {/* Floating Glassmorphic Navigation, Zoom, Street View Pegman & Google Layers Popover */}
-      <div
-        className={`flex flex-col items-center gap-2 sm:gap-2.5 absolute bottom-[84px] lg:bottom-[98px] z-[435] transition-all duration-300 right-3 sm:right-5 ${
-          selectedBusId ? 'lg:right-[382px]' : ''
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setMapView([7.76, 80.32], 8)}
+      {/* Floating Glassmorphic Fullscreen, Navigation, Zoom, Street View Pegman & Google Layers Popover */}
+      {!mapFullscreen && (
+        <div
+          className={`flex flex-col items-center gap-2 sm:gap-2.5 absolute bottom-[84px] lg:bottom-[98px] z-[435] transition-all duration-300 right-3 sm:right-5 ${
+            selectedBusId ? 'lg:right-[382px]' : ''
+          }`}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setShowLayerMenu(false);
+              setMapFullscreen(true);
+              if (typeof document !== 'undefined') {
+                void document.documentElement.requestFullscreen?.().catch(() => {});
+              }
+            }}
+            title="Clean Map Fullscreen (Hide all panels & show only Sri Lanka map)"
+            aria-label="Enter clean map fullscreen"
+            className="w-10 h-10 rounded-full bg-white/88 dark:bg-[#0d1628]/85 backdrop-blur-xl border border-white/95 dark:border-white/15 shadow-[0_8px_24px_rgba(15,23,42,0.1)] flex items-center justify-center text-slate-700 dark:text-white hover:scale-105 transition-transform"
+          >
+            <Maximize2 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const v = getInitialIslandView();
+              setMapView(v.center, v.zoom);
+            }}
           title="Center on Sri Lanka Island"
           aria-label="Center on Sri Lanka Island"
           className="w-10 h-10 rounded-full bg-white/88 dark:bg-[#0d1628]/85 backdrop-blur-xl border border-white/95 dark:border-white/15 shadow-[0_8px_24px_rgba(15,23,42,0.1)] flex items-center justify-center hover:scale-105 transition-transform"
@@ -740,7 +774,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           </button>
           <button
             type="button"
-            onClick={() => setMapView(mapCenter, Math.max(7, currentZoom - 1))}
+            onClick={() => setMapView(mapCenter, Math.max(6.5, currentZoom - 1))}
             aria-label="Zoom out"
             className="w-10 h-9 flex items-center justify-center text-slate-700 dark:text-white hover:bg-white/60 dark:hover:bg-white/10"
           >
@@ -904,6 +938,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 };

@@ -24,7 +24,7 @@ export const ToastStack: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-[96px] left-[84px] z-[600] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-6.5rem)] pointer-events-none"
+      className="fixed bottom-[88px] lg:bottom-[96px] left-3 lg:left-[84px] z-[600] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-1.5rem)] lg:w-[calc(100vw-6.5rem)] pointer-events-none"
     >
       <AnimatePresence mode="popLayout">
         {toasts.map((toast) => {

@@ -15,6 +15,7 @@ import {
   CloudFog,
   Sun,
   Wind,
+  Minimize2,
 } from 'lucide-react';
 import {
   useActiveFleetBuses,
@@ -37,9 +38,11 @@ export const FleetMonitorView: React.FC = () => {
     theme,
     lang,
     showLeftPanel,
+    mapFullscreen,
     weatherCities,
     selectedWeatherCity,
     setShowLeftPanel,
+    setMapFullscreen,
     toggleSelectBus,
     setSearchQuery,
     setFilterStatus,
@@ -353,7 +356,26 @@ export const FleetMonitorView: React.FC = () => {
       {/* Full-Screen Sri Lanka Map */}
       <LiveBusMap className="w-full h-full" />
 
-      {/* ── DESKTOP: Left Floating Glass Panel (lg+) ── */}
+      {mapFullscreen ? (
+        /* Clean Map Fullscreen Mode: hide all UI overlays except a subtle exit pill */
+        <button
+          type="button"
+          onClick={() => {
+            setMapFullscreen(false);
+            if (typeof document !== 'undefined' && document.fullscreenElement) {
+              void document.exitFullscreen?.().catch(() => {});
+            }
+          }}
+          aria-label="Exit clean fullscreen map"
+          title="Exit Fullscreen (Esc)"
+          className="fixed top-3 right-3 z-[500] px-3.5 py-2 rounded-full lal-glass-panel text-slate-800 dark:text-white text-xs font-display font-extrabold flex items-center gap-1.5 shadow-lg opacity-80 hover:opacity-100 hover:scale-105 transition-all tap-target"
+        >
+          <Minimize2 className="w-4 h-4 text-red-500" />
+          <span>Exit Fullscreen</span>
+        </button>
+      ) : (
+        <>
+          {/* ── DESKTOP: Left Floating Glass Panel (lg+) ── */}
       <AnimatePresence mode="wait">
         {showLeftPanel ? (
           <motion.aside
@@ -510,20 +532,20 @@ export const FleetMonitorView: React.FC = () => {
             setFilterStatus('all');
             setShowLeftPanel(true);
           }}
-          className={`flex items-center justify-center gap-1.5 sm:gap-3 px-1 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
+          className={`flex items-center justify-center gap-1 sm:gap-3 px-0.5 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
             showLeftPanel && filterStatus === 'all'
               ? 'bg-red-500/10'
               : 'hover:bg-slate-100/60 dark:hover:bg-white/5'
           }`}
         >
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-500/12 dark:bg-rose-500/20 border border-rose-200/80 dark:border-rose-500/30 flex items-center justify-center text-red-500 shrink-0">
-            <BusIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-rose-500/12 dark:bg-rose-500/20 border border-rose-200/80 dark:border-rose-500/30 flex items-center justify-center text-red-500 shrink-0">
+            <BusIcon className="w-3 h-3 sm:w-4 sm:h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
+            <div className="text-xs sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {displayCounts.all}
             </div>
-            <div className="text-[9.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            <div className="text-[8.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap truncate">
               {t.bottomBar.totalBuses}
             </div>
           </div>
@@ -536,20 +558,20 @@ export const FleetMonitorView: React.FC = () => {
             setFilterStatus('moving');
             setShowLeftPanel(true);
           }}
-          className={`flex items-center justify-center gap-1.5 sm:gap-3 px-1 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
+          className={`flex items-center justify-center gap-1 sm:gap-3 px-0.5 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
             filterStatus === 'moving'
               ? 'bg-emerald-500/10'
               : 'hover:bg-slate-100/60 dark:hover:bg-white/5'
           }`}
         >
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-            <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-emerald-500/12 dark:bg-emerald-500/20 border border-emerald-200/80 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <Play className="w-3 h-3 sm:w-4 sm:h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
+            <div className="text-xs sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {displayCounts.moving}
             </div>
-            <div className="text-[9.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            <div className="text-[8.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap truncate">
               {t.bottomBar.moving}
             </div>
           </div>
@@ -562,20 +584,20 @@ export const FleetMonitorView: React.FC = () => {
             setFilterStatus('idle');
             setShowLeftPanel(true);
           }}
-          className={`flex items-center justify-center gap-1.5 sm:gap-3 px-1 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
+          className={`flex items-center justify-center gap-1 sm:gap-3 px-0.5 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
             filterStatus === 'idle'
               ? 'bg-blue-500/10'
               : 'hover:bg-slate-100/60 dark:hover:bg-white/5'
           }`}
         >
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-500/12 dark:bg-blue-500/20 border border-blue-200/80 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
-            <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-500/12 dark:bg-blue-500/20 border border-blue-200/80 dark:border-blue-500/30 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+            <Pause className="w-3 h-3 sm:w-4 sm:h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
+            <div className="text-xs sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {displayCounts.idle}
             </div>
-            <div className="text-[9.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            <div className="text-[8.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap truncate">
               {t.bottomBar.idle}
             </div>
           </div>
@@ -588,20 +610,20 @@ export const FleetMonitorView: React.FC = () => {
             setFilterStatus('offline');
             setShowLeftPanel(true);
           }}
-          className={`flex items-center justify-center gap-1.5 sm:gap-3 px-1 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
+          className={`flex items-center justify-center gap-1 sm:gap-3 px-0.5 sm:px-2 py-1.5 rounded-2xl transition-all text-left min-w-0 ${
             filterStatus === 'offline'
               ? 'bg-slate-500/10'
               : 'hover:bg-slate-100/60 dark:hover:bg-white/5'
           }`}
         >
-          <div className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300/60 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
-            <Power className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <div className="w-6 h-6 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-slate-200/80 dark:bg-slate-800/90 border border-slate-300/60 dark:border-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0">
+            <Power className="w-3 h-3 sm:w-4 sm:h-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-sm sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
+            <div className="text-xs sm:text-lg font-display font-black text-slate-900 dark:text-white leading-none tabular-nums">
               {displayCounts.offline}
             </div>
-            <div className="text-[9.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            <div className="text-[8.5px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5 whitespace-nowrap truncate">
               {t.bottomBar.offline}
             </div>
           </div>
@@ -677,6 +699,8 @@ export const FleetMonitorView: React.FC = () => {
 
       {/* Right Selected 3D Bus Detail Cockpit & Inline Route Playback Controller */}
       <BusDetailPanel />
+        </>
+      )}
     </div>
   );
 };
