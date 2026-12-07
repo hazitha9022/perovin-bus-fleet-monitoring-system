@@ -15,7 +15,6 @@ import {
   Eye,
   Volume2,
   VolumeX,
-  Globe2,
   Gauge,
   MapPin,
   Radio,
@@ -843,7 +842,6 @@ export const CctvGridModal: React.FC = () => {
     cctvModalVehicleId,
     setCctvModalVehicleId,
   } = useHardwareStore();
-  const { openStreetViewForBus } = useBusStore();
   const activeFleet = useActiveFleetBuses();
 
   const [layoutMode, setLayoutMode] = useState<MatrixLayout>('quad');
@@ -884,7 +882,7 @@ export const CctvGridModal: React.FC = () => {
         realVehicle.mdvrDevice?.mdvrDeviceId || 'UNASSIGNED'
       }`
     : `${activeBus?.model || 'Lanka Ashok Leyland Coach'} · ${
-        activeBus?.driverName || 'Operator'
+        activeBus?.routeName || 'Live Monitoring'
       }`;
 
   const channels: CctvChannelConfig[] =
@@ -1135,18 +1133,6 @@ export const CctvGridModal: React.FC = () => {
                 <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
                 SSD RING BUFFER OK
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = cctvModalVehicleId;
-                  setCctvModalVehicleId(null);
-                  openStreetViewForBus(id);
-                }}
-                className="px-3 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 font-display font-extrabold text-[11px] inline-flex items-center gap-1.5 transition-colors border border-amber-400/30"
-              >
-                <Globe2 className="w-3.5 h-3.5" />
-                <span>Switch to Google Street View</span>
-              </button>
             </div>
           </div>
         </motion.div>

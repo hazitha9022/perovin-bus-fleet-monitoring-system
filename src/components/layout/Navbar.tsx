@@ -12,6 +12,7 @@ import {
   Cpu,
   Search,
   X,
+  LogOut,
 } from 'lucide-react';
 import { useBusStore } from '../../store/useBusStore';
 import { useHardwareStore } from '../../store/useHardwareStore';
@@ -124,13 +125,13 @@ export const Navbar: React.FC = () => {
   return (
     <>
       {/* Top Airy Spatial Glassmorphic Header Bar */}
-      <header className="fixed top-0 inset-x-0 h-14 md:h-[68px] z-[460] bg-white/85 dark:bg-[#050b17]/88 backdrop-blur-2xl border-b border-white/85 dark:border-white/12 shadow-[0_4px_24px_rgba(15,23,42,0.06)] px-3 sm:px-5 flex items-center justify-between select-none transition-colors duration-300">
+      <header className="fixed top-0 inset-x-0 h-14 md:h-[68px] z-[460] bg-white/85 dark:bg-[#060d1c]/88 backdrop-blur-2xl border-b border-white/85 dark:border-white/12 shadow-[0_4px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_12px_36px_rgba(0,0,0,0.65)] px-3 sm:px-5 flex items-center justify-between select-none transition-colors duration-300">
         {/* Top-Left Brand Header */}
         <div
           onClick={() => handleMenuClick('map')}
           className="flex items-center gap-2 sm:gap-3 cursor-pointer group"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 dark:bg-white p-1 shadow-sm border border-slate-200/70 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/95 dark:bg-white p-1 shadow-sm border border-slate-200/70 dark:border-white/20 flex items-center justify-center group-hover:scale-105 transition-transform shrink-0">
             <img
               src="/ashok-leyland-logo.png"
               alt="Ashok Leyland Logo"
@@ -273,27 +274,17 @@ export const Navbar: React.FC = () => {
             )}
           </button>
 
-          {/* Company Tenant Profile Pill */}
+          {/* Logout / Account Portal Trigger */}
           <button
             type="button"
             onClick={() =>
               openShareModal(selectedBusId || buses[0]?.id || 'lal-bus-101')
             }
-            aria-label="Company profile: Lanka Ashok Leyland"
-            title="Lanka Ashok Leyland PLC — Corporate Portal"
-            className="pl-1 sm:pl-1.5 pr-2 sm:pr-3 py-1 rounded-full lal-glass-panel flex items-center gap-1.5 sm:gap-2 text-slate-800 dark:text-slate-100 hover:scale-[1.03] transition-transform tap-target"
+            aria-label="Logout or view access info"
+            title="Logout"
+            className="w-9 h-9 sm:w-10 sm:h-10 rounded-full lal-glass-panel flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-red-600 dark:hover:text-red-400 hover:scale-105 transition-all tap-target"
           >
-            <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center p-0.5 shadow-sm shrink-0">
-              <img
-                src="/ashok-leyland-logo.png"
-                alt="Ashok Leyland"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <span className="hidden sm:inline text-xs font-display font-extrabold tracking-tight">
-              Ashok Leyland
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
       </header>

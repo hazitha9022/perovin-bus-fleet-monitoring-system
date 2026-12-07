@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Copy,
   Cpu,
   History,
@@ -15,11 +16,11 @@ import {
   RefreshCw,
   Server,
   ShieldAlert,
+  SlidersHorizontal,
   Trash2,
   Video,
   Wifi,
   WifiOff,
-  Code2,
 } from 'lucide-react';
 import { useHardwareStore } from '../../store/useHardwareStore';
 import { useBusStore } from '../../store/useBusStore';
@@ -162,7 +163,7 @@ export const HardwareView: React.FC = () => {
   const [gpsWifiSsid, setGpsWifiSsid] = useState('Coach-WiFi-2.4G');
   const [gpsLocalIp, setGpsLocalIp] = useState('');
   const [gpsSim, setGpsSim] = useState('+94 77 ');
-  const [showEsp32Sketch, setShowEsp32Sketch] = useState<boolean>(true);
+  const [showGpsAdvanced, setShowGpsAdvanced] = useState(false);
 
   // Forms: MDVR
   const [mdvrCode, setMdvrCode] = useState('');
@@ -173,6 +174,7 @@ export const HardwareView: React.FC = () => {
   const [mdvrPort, setMdvrPort] = useState('554');
   const [mdvrUser, setMdvrUser] = useState('');
   const [mdvrPass, setMdvrPass] = useState('');
+  const [showMdvrAdvanced, setShowMdvrAdvanced] = useState(false);
 
   // Forms: Atomic Assignment
   const [assignVehicleId, setAssignVehicleId] = useState('');
@@ -230,16 +232,16 @@ export const HardwareView: React.FC = () => {
   const handleLocateVehicle = (v: RegisteredVehicleRecord) => {
     if (systemMode !== 'real_hardware') {
       addToast({
-        title: 'Switch to Real Hardware Mode',
-        message: `Live physical GPS map display is active only when Real Hardware Mode is selected.`,
+        title: 'Switch to Live Tracking',
+        message: 'Live bus locations appear on the map when Live Tracking mode is active.',
         type: 'warning',
       });
       return;
     }
     if (!v.latestPosition) {
       addToast({
-        title: `No GPS Coordinates Yet (${v.vehicleCode})`,
-        message: 'Waiting for first authenticated GPS fix from assigned module.',
+        title: `Waiting for GPS Location (${v.vehicleCode})`,
+        message: 'This GPS tracker has not sent a location yet.',
         type: 'warning',
       });
       return;
@@ -260,7 +262,7 @@ export const HardwareView: React.FC = () => {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-display font-extrabold text-slate-900 dark:text-white">
-                  PEROVIN Real-World Hardware &amp; 4-CH CCTV Synchronization
+                  Live Bus Trackers &amp; 4-Camera CCTV
                 </h1>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-display font-extrabold border ${
@@ -270,12 +272,12 @@ export const HardwareView: React.FC = () => {
                   }`}
                 >
                   {systemMode === 'real_hardware'
-                    ? 'REAL HARDWARE MODE ACTIVE'
+                    ? 'LIVE TRACKING ACTIVE'
                     : 'DEMO MODE ACTIVE'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Strict Demo / Real Hardware isolation · Authenticated GPS ingestion (HTTP, MQTT/TLS, TCP) · Token-signed WebRTC/HLS 4-channel MDVR gateway
+                Switch between live GPS tracking and demo mode, or set up bus GPS trackers and 4-camera CCTV units.
               </p>
             </div>
           </div>
@@ -290,8 +292,8 @@ export const HardwareView: React.FC = () => {
                   void handleAction(async () => {
                     await switchSystemMode('demo');
                     addToast({
-                      title: 'Switched to DEMO MODE',
-                      message: 'Simulated fleet restored. Real hardware ingestion remains isolated.',
+                      title: 'Switched to Demo Mode',
+                      message: 'Showing sample buses on the map.',
                       type: 'info',
                     });
                   })
@@ -311,9 +313,8 @@ export const HardwareView: React.FC = () => {
                   void handleAction(async () => {
                     await switchSystemMode('real_hardware');
                     addToast({
-                      title: 'Switched to REAL HARDWARE MODE',
-                      message:
-                        'Simulation halted. Map & CCTV now display genuine registered hardware only.',
+                      title: 'Switched to Live Tracking',
+                      message: 'Now showing real buses, live GPS trackers, and CCTV cameras.',
                       type: 'success',
                     });
                   })
@@ -324,7 +325,7 @@ export const HardwareView: React.FC = () => {
                     : 'text-slate-600 dark:text-slate-300'
                 }`}
               >
-                Real Hardware
+                Live Tracking
               </button>
             </div>
 
@@ -346,13 +347,13 @@ export const HardwareView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'overview', label: 'Hardware Status Dashboard', icon: Activity },
+              { id: 'overview', label: 'Live Status', icon: Activity },
               {
                 id: 'registry',
-                label: 'Bus, GPS & 4-CH MDVR Registration',
+                label: 'Add Bus, GPS & CCTV',
                 icon: Server,
               },
-              { id: 'logs', label: 'Connection History & CCTV Audit', icon: History },
+              { id: 'logs', label: 'Activity & Camera Logs', icon: History },
             ] as const
           ).map((tItem) => {
             const Icon = tItem.icon;
@@ -382,32 +383,22 @@ export const HardwareView: React.FC = () => {
           </div>
         )}
 
-        {/* One-Time GPS Device Secret & Wi-Fi ESP32 Firmware Generator */}
+        {/* One-Time GPS Tracker Key */}
         {lastCreatedGpsSecret && (
           <div className="p-5 rounded-3xl bg-emerald-500/12 border border-emerald-500/40 text-slate-900 dark:text-white space-y-3 shadow-lg">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-display font-extrabold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
                 <Wifi className="w-4 h-4" />
-                Wi-Fi / Hardware Auth Key Generated for Device{' '}
+                Setup Key Ready for GPS Tracker{' '}
                 <code className="font-mono">{lastCreatedGpsSecret.imei}</code>
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEsp32Sketch((v) => !v)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 text-[11px] font-display font-bold inline-flex items-center gap-1"
-                >
-                  <Code2 className="w-3.5 h-3.5" />
-                  {showEsp32Sketch ? 'Hide ESP32 Wi-Fi Code' : 'ESP32 Wi-Fi Code'}
-                </button>
-                <button
-                  type="button"
-                  onClick={clearCreatedGpsSecret}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white"
-                >
-                  Dismiss
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={clearCreatedGpsSecret}
+                className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-white"
+              >
+                Close
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -424,45 +415,9 @@ export const HardwareView: React.FC = () => {
                 className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold flex items-center gap-1"
               >
                 <Copy className="w-3 h-3" />
-                Copy Secret
+                Copy Key
               </button>
-              <span className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-emerald-500/30 text-[11px] font-mono text-slate-700 dark:text-slate-200">
-                Wi-Fi LAN Endpoint: http://{overview?.lanIp || window.location.hostname}:{window.location.port || '4000'}/api/hardware/gps/ingest · UDP :{overview?.wifiUdpPort || 5028}
-              </span>
             </div>
-
-            {showEsp32Sketch && (
-              <div className="rounded-2xl bg-slate-950 border border-white/10 p-3.5 space-y-2 text-slate-200">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-display font-bold text-amber-300">
-                    Ready-to-Flash ESP32 / NodeMCU Wi-Fi + NEO-6M GPS Sketch (HTTP JSON over Wi-Fi)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const hostIp = overview?.lanIp || window.location.hostname;
-                      const port = window.location.port || '4000';
-                      const sketch = `#include <WiFi.h>\n#include <HTTPClient.h>\n#include <TinyGPSPlus.h>\n\nconst char* WIFI_SSID = "${gpsWifiSsid || 'YOUR_WIFI_SSID'}";\nconst char* WIFI_PASS = "YOUR_WIFI_PASSWORD";\nconst char* INGEST_URL = "http://${hostIp}:${port}/api/hardware/gps/ingest";\nconst char* DEVICE_ID  = "${lastCreatedGpsSecret.imei}";\nconst char* DEVICE_KEY = "${lastCreatedGpsSecret.plainAuthSecret}";\n\nTinyGPSPlus gps;\nHardwareSerial gpsSerial(2); // RX=16, TX=17\n\nvoid setup() {\n  Serial.begin(115200);\n  gpsSerial.begin(9600, SERIAL_8N1, 16, 17);\n  WiFi.begin(WIFI_SSID, WIFI_PASS);\n  while (WiFi.status() != WL_CONNECTED) delay(500);\n}\n\nvoid loop() {\n  while (gpsSerial.available()) gps.encode(gpsSerial.read());\n  if (gps.location.isUpdated() && WiFi.status() == WL_CONNECTED) {\n    HTTPClient http;\n    http.begin(INGEST_URL);\n    http.addHeader("Content-Type", "application/json");\n    http.addHeader("X-Device-Key", DEVICE_KEY);\n    String payload = "{\\"imei\\":\\"" + String(DEVICE_ID) + "\\"," +\n                     "\\"lat\\":" + String(gps.location.lat(), 6) + "," +\n                     "\\"lng\\":" + String(gps.location.lng(), 6) + "," +\n                     "\\"speed\\":" + String(gps.speed.kmph(), 1) + "," +\n                     "\\"heading\\":" + String(gps.course.deg(), 0) + "," +\n                     "\\"satellites\\":" + String(gps.satellites.value()) + "," +\n                     "\\"rssi\\":" + String(WiFi.RSSI()) + "," +\n                     "\\"ssid\\":\\"" + String(WIFI_SSID) + "\\"," +\n                     "\\"ip\\":\\"" + WiFi.localIP().toString() + "\\"," +\n                     "\\"ignition\\":true}";\n    http.POST(payload);\n    http.end();\n    delay(2000);\n  }\n}`;
-                      void navigator.clipboard?.writeText(sketch);
-                      addToast({
-                        title: 'ESP32 Wi-Fi GPS Sketch Copied',
-                        message: 'Paste into Arduino IDE / PlatformIO and set your Wi-Fi password.',
-                        type: 'success',
-                      });
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-display font-extrabold text-[10.5px] inline-flex items-center gap-1"
-                  >
-                    <Copy className="w-3 h-3" />
-                    Copy ESP32 Sketch
-                  </button>
-                </div>
-                <pre className="text-[10.5px] font-mono text-emerald-300 overflow-x-auto leading-relaxed max-h-44">
-{`POST http://${overview?.lanIp || window.location.hostname}:${window.location.port || '4000'}/api/hardware/gps/ingest
-Header: X-Device-Key: ${lastCreatedGpsSecret.plainAuthSecret}
-Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528, "speed": 48, "heading": 90, "rssi": -54, "ssid": "${gpsWifiSsid || 'Coach-WiFi-2.4G'}", "ignition": true }`}
-                </pre>
-              </div>
-            )}
           </div>
         )}
 
@@ -473,7 +428,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
               {[
                 {
-                  label: 'Registered Buses',
+                  label: 'Total Buses',
                   value: overview?.totalRegisteredBuses ?? vehicles.length,
                   cls: 'text-slate-900 dark:text-white',
                 },
@@ -488,22 +443,22 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   cls: 'text-rose-600 dark:text-rose-400',
                 },
                 {
-                  label: 'Active GPS',
+                  label: 'GPS Working',
                   value: overview?.activeGpsDevices ?? 0,
                   cls: 'text-blue-600 dark:text-blue-400',
                 },
                 {
-                  label: 'Active MDVRs',
+                  label: 'CCTV Units',
                   value: overview?.activeMdvrDevices ?? 0,
                   cls: 'text-indigo-600 dark:text-indigo-400',
                 },
                 {
-                  label: 'CCTV Streams',
+                  label: 'Live Cameras',
                   value: overview?.activeCctvStreams ?? 0,
                   cls: 'text-emerald-600 dark:text-emerald-400',
                 },
                 {
-                  label: 'Hardware Errors',
+                  label: 'Device Issues',
                   value: overview?.hardwareErrors ?? 0,
                   cls: 'text-amber-600 dark:text-amber-400',
                 },
@@ -522,39 +477,6 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               ))}
             </div>
 
-            {/* Ingestion & Gateway Adapters Health Strip */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              {(overview?.adapters || []).map((ad) => (
-                <div
-                  key={ad.id}
-                  className="rounded-2xl bg-white/85 dark:bg-slate-900/85 border border-white/95 dark:border-white/10 p-3.5 shadow-sm space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-display font-extrabold text-slate-900 dark:text-white truncate">
-                      {ad.name}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                        ad.status === 'active'
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                          : ad.status === 'unconfigured'
-                            ? 'bg-slate-500/15 text-slate-500'
-                            : 'bg-rose-500/15 text-rose-600'
-                      }`}
-                    >
-                      {ad.status}
-                    </span>
-                  </div>
-                  <div className="text-[10.5px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                    {ad.transport}
-                  </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-snug">
-                    {ad.details}
-                  </p>
-                </div>
-              ))}
-            </div>
-
             {/* Discovered / Unassigned Plug & Claim Banner */}
             {isAdmin && unassignedGpsDevices.length > 0 && (
               <div className="rounded-3xl bg-sky-500/12 border border-sky-500/35 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -564,16 +486,16 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                   <div>
                     <div className="text-xs font-display font-extrabold text-slate-900 dark:text-white">
-                      {unassignedGpsDevices.length} New GPS Module
-                      {unassignedGpsDevices.length === 1 ? '' : 's'} Ready to Claim
+                      {unassignedGpsDevices.length} New GPS Tracker
+                      {unassignedGpsDevices.length === 1 ? '' : 's'} Found
                     </div>
                     <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                      Auto-provisioned modules (
+                      New devices online (
                       {unassignedGpsDevices
                         .slice(0, 3)
                         .map((g) => g.imei)
                         .join(', ')}
-                      {unassignedGpsDevices.length > 3 ? ', …' : ''}) are online and waiting to be bound to a bus.
+                      {unassignedGpsDevices.length > 3 ? ', …' : ''}) and ready to connect to a bus.
                     </div>
                   </div>
                 </div>
@@ -583,7 +505,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-display font-bold flex items-center gap-1.5"
                 >
                   <Link2 className="w-3.5 h-3.5" />
-                  Claim &amp; Bind to Buses
+                  Connect to Bus
                 </button>
               </div>
             )}
@@ -592,7 +514,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
             <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 backdrop-blur-2xl border border-white/95 dark:border-white/15 shadow-xl overflow-hidden">
               <div className="px-5 py-4 border-b border-slate-200/70 dark:border-slate-800 flex items-center justify-between">
                 <h2 className="text-sm font-display font-extrabold text-slate-900 dark:text-white">
-                  Registered Physical Buses &amp; Live 4-Channel CCTV Matrix ({vehicles.length})
+                  Buses &amp; Live 4-Camera Status ({vehicles.length})
                 </h2>
                 <button
                   type="button"
@@ -600,7 +522,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   className="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  Register Bus / Hardware
+                  Add Bus / Device
                 </button>
               </div>
 
@@ -608,12 +530,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                 <div className="p-10 text-center space-y-2">
                   <WifiOff className="w-9 h-9 text-slate-400 mx-auto" />
                   <div className="text-sm font-display font-extrabold text-slate-800 dark:text-white">
-                    No Physical Buses Registered Yet
+                    No Buses Added Yet
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-                    Physical buses never invent fake coordinates. Open{' '}
-                    <strong>Bus, GPS &amp; 4-CH MDVR Registration</strong> to register your first vehicle (e.g.{' '}
-                    <code>BUS-001</code>), bind a GPS IMEI &amp; 4-channel MDVR, and stream real hardware telemetry.
+                    Open <strong>Add Bus, GPS &amp; CCTV</strong> to add your first bus (for example{' '}
+                    <code>BUS-001</code>) and link its GPS tracker and 4-camera CCTV unit.
                   </p>
                 </div>
               ) : (
@@ -621,11 +542,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   <table className="w-full text-left border-collapse text-xs">
                     <thead className="bg-slate-100/80 dark:bg-slate-800 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="py-3 px-4">Vehicle</th>
-                        <th className="py-3 px-4">GPS Module &amp; Fix</th>
-                        <th className="py-3 px-4">Real Telemetry</th>
-                        <th className="py-3 px-4">MDVR Status</th>
-                        <th className="py-3 px-4">CCTV Channels 1–4</th>
+                        <th className="py-3 px-4">Bus</th>
+                        <th className="py-3 px-4">GPS Tracker</th>
+                        <th className="py-3 px-4">Live Location</th>
+                        <th className="py-3 px-4">CCTV Unit</th>
+                        <th className="py-3 px-4">Cameras 1–4</th>
                         <th className="py-3 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
@@ -697,13 +618,13 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                   </div>
                                   {pos.isStaleLastKnown && (
                                     <span className="text-[10px] text-rose-500 font-bold">
-                                      LAST KNOWN POSITION
+                                      LAST KNOWN LOCATION
                                     </span>
                                   )}
                                 </div>
                               ) : (
                                 <span className="text-slate-400">
-                                  No telemetry packet yet
+                                  Waiting for GPS update
                                 </span>
                               )}
                             </td>
@@ -739,7 +660,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                 ))}
                                 {!v.mdvrDevice && (
                                   <span className="text-slate-400 text-[11px]">
-                                    4 channels offline (No MDVR)
+                                    No camera unit linked
                                   </span>
                                 )}
                               </div>
@@ -752,7 +673,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                 className="px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold inline-flex items-center gap-1"
                               >
                                 <Camera className="w-3.5 h-3.5" />
-                                CCTV (2×2)
+                                Live CCTV
                               </button>
                               <button
                                 type="button"
@@ -769,7 +690,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                     void handleAction(async () => {
                                       const res = await testGpsDevice(v.gpsDevice!.id);
                                       addToast({
-                                        title: `GPS Test: ${v.gpsDevice!.imei}`,
+                                        title: `GPS Check: ${v.gpsDevice!.imei}`,
                                         message: res.message,
                                         type: res.reachable ? 'success' : 'warning',
                                       });
@@ -777,7 +698,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                   }
                                   className="px-2.5 py-1.5 rounded-xl bg-blue-500/15 text-blue-700 dark:text-blue-300 text-[11px] font-bold"
                                 >
-                                  Test GPS
+                                  Check GPS
                                 </button>
                               )}
                               {v.mdvrDevice && isAdmin && (
@@ -792,15 +713,15 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                       );
                                       const liveCnt = probes.filter((p) => p.reachable).length;
                                       addToast({
-                                        title: `MDVR Test (${v.mdvrDevice!.mdvrDeviceId})`,
-                                        message: `${liveCnt}/4 channels live. ${probes[0]?.details || ''}`,
+                                        title: `Camera Check (${v.mdvrDevice!.mdvrDeviceId})`,
+                                        message: `${liveCnt}/4 cameras online. ${probes[0]?.details || ''}`,
                                         type: liveCnt === 4 ? 'success' : 'warning',
                                       });
                                     })
                                   }
                                   className="px-2.5 py-1.5 rounded-xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold"
                                 >
-                                  Test Cams
+                                  Check Cams
                                 </button>
                               )}
                             </td>
@@ -815,27 +736,27 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
           </div>
         )}
 
-        {/* SUB-TAB 2: PHYSICAL BUS, GPS & 4-CHANNEL MDVR REGISTRATION */}
+        {/* SUB-TAB 2: ADD BUS, GPS & CAMERAS */}
         {subTab === 'registry' && (
           <div className="space-y-5">
             {!isAdmin && (
               <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4" />
-                Viewer role is read-only. Sign in as Fleet Admin (`fleet@ashokleyland.lk`) to register or modify physical hardware.
+                View-only account. Sign in as Fleet Admin (fleet@ashokleyland.lk) to add or edit buses and devices.
               </div>
             )}
 
-            {/* 0. Zero-Touch Plug & Claim Fleet Provisioning */}
+            {/* 0. Auto-Discovered GPS Trackers */}
             {isAdmin && (
               <div className="rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-sky-500/30 p-5 shadow-lg space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                       <Radio className="w-4 h-4 text-sky-600" />
-                      Zero-Touch &ldquo;Plug &amp; Claim&rdquo; ESP32-C3 Fleet Onboarding
+                      Connect New GPS Trackers Automatically
                     </h3>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      Flash all 100 ESP32-C3 boards with the same firmware (<code>firmware/BusTracker_C3/BusTracker_C3.ino</code>). Each board auto-registers using its chip MAC ID and appears below for 1-click bus binding.
+                      Turn on any new GPS tracker on your Wi-Fi or 4G network and it will appear below so you can link it to a bus in one click.
                     </p>
                   </div>
                   {provisionConfig && (
@@ -845,7 +766,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                         {window.location.port || '4000'}
                       </span>
                       <span className="px-2.5 py-1.5 rounded-xl bg-slate-950 text-sky-300 font-mono">
-                        Provision Key: {provisionConfig.provisionKey}
+                        Setup Code: {provisionConfig.provisionKey}
                       </span>
                       <button
                         type="button"
@@ -854,15 +775,15 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                             `SERVER_BASE_URL=http://${provisionConfig.lanIp}:${window.location.port || '4000'}\nFLEET_PROVISION_KEY=${provisionConfig.provisionKey}`
                           );
                           addToast({
-                            title: 'Provisioning Config Copied',
-                            message: 'Paste SERVER_BASE_URL & FLEET_PROVISION_KEY into BusTracker_C3.ino or /setup.',
+                            title: 'Setup Details Copied',
+                            message: 'Server address and setup code copied to clipboard.',
                             type: 'success',
                           });
                         }}
                         className="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold inline-flex items-center gap-1"
                       >
                         <Copy className="w-3 h-3" />
-                        Copy Config
+                        Copy Setup
                       </button>
                     </div>
                   )}
@@ -871,7 +792,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                 {unassignedGpsDevices.length === 0 ? (
                   <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
                     <span>
-                      No unassigned GPS modules waiting. Power on any flashed ESP32-C3 on your Wi-Fi/4G network and it will appear here automatically.
+                      No new GPS trackers waiting right now. Power on a GPS tracker connected to Wi-Fi or 4G and it will show up here automatically.
                     </span>
                     <button
                       type="button"
@@ -885,7 +806,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                 ) : (
                   <div className="space-y-3">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300">
-                      Discovered &amp; Unassigned Modules ({unassignedGpsDevices.length})
+                      New Devices Ready to Connect ({unassignedGpsDevices.length})
                     </div>
                     <div className="grid grid-cols-1 gap-3">
                       {unassignedGpsDevices.map((g, idx) => {
@@ -980,8 +901,8 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                 }
                                 className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"
                               >
-                                <option value="new">New Bus + Bind</option>
-                                <option value="existing">Existing Bus</option>
+                                  <option value="new">New Bus + Connect</option>
+                                  <option value="existing">Existing Bus</option>
                               </select>
 
                               {draft.mode === 'existing' ? (
@@ -1062,7 +983,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                 className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-display font-bold inline-flex items-center gap-1"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                Claim &amp; Bind
+                                Connect to Bus
                               </button>
                             </div>
                           </form>
@@ -1088,8 +1009,8 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                     });
                     setVehPlate('');
                     addToast({
-                      title: `Physical Bus Registered: ${created.vehicleCode}`,
-                      message: `${created.registrationNumber} ready for GPS & MDVR assignment.`,
+                      title: `Bus Added: ${created.vehicleCode}`,
+                      message: `${created.registrationNumber} is ready to link with GPS and CCTV.`,
                       type: 'success',
                     });
                   });
@@ -1098,12 +1019,12 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               >
                 <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Server className="w-4 h-4 text-red-600" />
-                  1. Register Physical Bus
+                  1. Add a Bus
                 </h3>
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      Vehicle ID *
+                      Bus Code *
                     </label>
                     <input
                       type="text"
@@ -1169,11 +1090,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
-                  Register Bus Record
+                  Save Bus
                 </button>
               </form>
 
-              {/* 2. Register Physical GPS Module (Wi-Fi First-Class Support) */}
+              {/* 2. Add a GPS Tracker */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1197,11 +1118,8 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                     });
                     setGpsImei('');
                     addToast({
-                      title: `${
-                        gpsNetworkType === 'wifi' ? 'Wi-Fi GPS' : 'GPS'
-                      } Registered: ${out.device.imei}`,
-                      message:
-                        'Copy the one-time Device Key & ESP32 Wi-Fi Sketch shown above.',
+                      title: `GPS Tracker Saved: ${out.device.imei}`,
+                      message: 'Copy the setup key shown at the top of the page.',
                       type: 'success',
                     });
                   });
@@ -1211,15 +1129,15 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     <Wifi className="w-4 h-4 text-sky-600" />
-                    2. Register GPS Module (Wi-Fi / 4G)
+                    2. Add a GPS Tracker
                   </h3>
 
-                  {/* Transport Mode Toggle Pills */}
+                  {/* Connection Type Toggle */}
                   <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[10.5px] font-display font-bold">
                     {(
                       [
-                        { id: 'wifi', label: 'Wi-Fi Module' },
-                        { id: 'dual_wifi_4g', label: 'Wi-Fi + 4G' },
+                        { id: 'wifi', label: 'Wi-Fi' },
+                        { id: 'dual_wifi_4g', label: 'Wi-Fi + SIM' },
                         { id: 'cellular_sim', label: '4G SIM' },
                       ] as { id: GpsNetworkType; label: string }[]
                     ).map((m) => (
@@ -1251,12 +1169,12 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
                       {gpsNetworkType === 'wifi'
-                        ? 'Wi-Fi Module ID / MAC *'
-                        : 'GPS IMEI / Device ID *'}
+                        ? 'Tracker ID *'
+                        : 'GPS IMEI / ID *'}
                     </label>
                     <input
                       type="text"
@@ -1272,71 +1190,25 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono font-bold"
                     />
                   </div>
-                  <div>
-                    <label className="font-bold text-slate-500 block mb-1">
-                      Wi-Fi / Network Protocol
-                    </label>
-                    <select
-                      disabled={!isAdmin}
-                      value={gpsProtocol}
-                      onChange={(e) =>
-                        setGpsProtocol(e.target.value as GpsProtocolAdapterId)
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold"
-                    >
-                      <option value="wifi_http_json">
-                        Wi-Fi HTTP JSON (ESP32 / NodeMCU / Pi W)
-                      </option>
-                      <option value="wifi_udp">
-                        Wi-Fi UDP Datagram (Port {overview?.wifiUdpPort || 5028})
-                      </option>
-                      <option value="mqtt_json">Wi-Fi / TLS MQTT JSON</option>
-                      <option value="tcp_nmea_json">
-                        Wi-Fi / LAN TCP NMEA-0183
-                      </option>
-                      <option value="http_webhook">HTTP REST / Webhook</option>
-                      <option value="teltonika_codec8">Teltonika Codec 8/8E</option>
-                      <option value="concox_gt06">Concox GT06</option>
-                      <option value="jtt808">JT/T 808 Terminal</option>
-                      <option value="vendor_api">Vendor Cloud API</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-500 block mb-1">
-                      Hardware Board &amp; GPS Chip
-                    </label>
-                    <input
-                      type="text"
-                      disabled={!isAdmin}
-                      value={`${gpsMfg} ${gpsModel}`.trim()}
-                      onChange={(e) => {
-                        const [m, ...rest] = e.target.value.split(' ');
-                        setGpsMfg(m || '');
-                        setGpsModel(rest.join(' '));
-                      }}
-                      placeholder="ESP32 + u-blox NEO-6M"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold"
-                    />
-                  </div>
 
                   {gpsNetworkType === 'wifi' ? (
                     <div>
                       <label className="font-bold text-slate-500 block mb-1">
-                        Wi-Fi SSID (Hotspot / Router)
+                        Wi-Fi Name (SSID)
                       </label>
                       <input
                         type="text"
                         disabled={!isAdmin}
                         value={gpsWifiSsid}
                         onChange={(e) => setGpsWifiSsid(e.target.value)}
-                        placeholder="Coach-WiFi-2.4G"
+                        placeholder="Bus-WiFi"
                         className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"
                       />
                     </div>
                   ) : gpsNetworkType === 'dual_wifi_4g' ? (
                     <div>
                       <label className="font-bold text-slate-500 block mb-1">
-                        Wi-Fi SSID &amp; Fallback SIM
+                        Wi-Fi Name &amp; Backup SIM
                       </label>
                       <div className="grid grid-cols-2 gap-1.5">
                         <input
@@ -1344,7 +1216,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                           disabled={!isAdmin}
                           value={gpsWifiSsid}
                           onChange={(e) => setGpsWifiSsid(e.target.value)}
-                          placeholder="Coach-WiFi"
+                          placeholder="Bus-WiFi"
                           className="w-full px-2 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"
                         />
                         <input
@@ -1360,7 +1232,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   ) : (
                     <div>
                       <label className="font-bold text-slate-500 block mb-1">
-                        M2M SIM Number
+                        SIM Phone Number
                       </label>
                       <input
                         type="text"
@@ -1374,23 +1246,95 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                 </div>
 
                 {gpsNetworkType !== 'cellular_sim' && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5 text-[11px]">
-                    <input
-                      type="text"
-                      disabled={!isAdmin}
-                      value={gpsLocalIp}
-                      onChange={(e) => setGpsLocalIp(e.target.value)}
-                      placeholder="Static IP (optional — auto-detected from Wi-Fi packet)"
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-[11px]"
-                    />
-                    <div className="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-700 dark:text-sky-300 font-mono text-[10.5px] flex items-center gap-1.5 truncate">
-                      <Wifi className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">
-                        Server IP: {overview?.lanIp || window.location.hostname}
-                      </span>
-                    </div>
+                  <div className="px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/25 text-sky-700 dark:text-sky-300 font-mono text-[10.5px] flex items-center gap-1.5 truncate">
+                    <Wifi className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      Server IP: {overview?.lanIp || window.location.hostname}
+                    </span>
                   </div>
                 )}
+
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowGpsAdvanced((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    Advanced Settings
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showGpsAdvanced ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {showGpsAdvanced && (
+                    <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/70">
+                      <div>
+                        <label className="font-bold text-slate-500 block mb-1">
+                          Connection Type
+                        </label>
+                        <select
+                          disabled={!isAdmin}
+                          value={gpsProtocol}
+                          onChange={(e) =>
+                            setGpsProtocol(e.target.value as GpsProtocolAdapterId)
+                          }
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 font-bold"
+                        >
+                          <option value="wifi_http_json">
+                            Wi-Fi (Standard Web)
+                          </option>
+                          <option value="wifi_udp">
+                            Wi-Fi (Fast Direct)
+                          </option>
+                          <option value="mqtt_json">Wi-Fi / Cloud Messaging</option>
+                          <option value="tcp_nmea_json">
+                            Local Network GPS
+                          </option>
+                          <option value="http_webhook">Web Link (HTTP)</option>
+                          <option value="teltonika_codec8">Teltonika GPS</option>
+                          <option value="concox_gt06">Concox GT06</option>
+                          <option value="jtt808">JT/T 808 Tracker</option>
+                          <option value="vendor_api">Cloud GPS Service</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-500 block mb-1">
+                          Device Brand &amp; Model
+                        </label>
+                        <input
+                          type="text"
+                          disabled={!isAdmin}
+                          value={`${gpsMfg} ${gpsModel}`.trim()}
+                          onChange={(e) => {
+                            const [m, ...rest] = e.target.value.split(' ');
+                            setGpsMfg(m || '');
+                            setGpsModel(rest.join(' '));
+                          }}
+                          placeholder="ESP32 + GPS"
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 font-bold"
+                        />
+                      </div>
+                      {gpsNetworkType !== 'cellular_sim' && (
+                        <div className="sm:col-span-2">
+                          <label className="font-bold text-slate-500 block mb-1">
+                            Device IP (optional)
+                          </label>
+                          <input
+                            type="text"
+                            disabled={!isAdmin}
+                            value={gpsLocalIp}
+                            onChange={(e) => setGpsLocalIp(e.target.value)}
+                            placeholder="Filled automatically when device connects"
+                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 font-mono text-[11px]"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <button
                   type="submit"
@@ -1398,11 +1342,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5 shadow-sm"
                 >
                   <Plus className="w-4 h-4" />
-                  Register {gpsNetworkType === 'wifi' ? 'Wi-Fi GPS Module' : 'GPS Module'} &amp; Generate Key
+                  Save GPS Tracker &amp; Get Key
                 </button>
               </form>
 
-              {/* 3. Register 4-Channel MDVR */}
+              {/* 3. Add a 4-Camera CCTV Unit */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1420,8 +1364,8 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                     setMdvrCode('');
                     setMdvrPass('');
                     addToast({
-                      title: `4-CH MDVR Registered: ${created.mdvrDeviceId}`,
-                      message: 'Credentials AES-256 encrypted on backend.',
+                      title: `CCTV Unit Added: ${created.mdvrDeviceId}`,
+                      message: 'Camera login saved securely.',
                       type: 'success',
                     });
                   });
@@ -1430,12 +1374,12 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               >
                 <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Video className="w-4 h-4 text-indigo-600" />
-                  3. Register 4-Channel 4G/5G MDVR
+                  3. Add a 4-Camera CCTV Unit
                 </h3>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      MDVR Device ID *
+                      CCTV Unit ID *
                     </label>
                     <input
                       type="text"
@@ -1449,27 +1393,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      Streaming Protocol
-                    </label>
-                    <select
-                      disabled={!isAdmin}
-                      value={mdvrProtocol}
-                      onChange={(e) =>
-                        setMdvrProtocol(e.target.value as MdvrProtocolType)
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold"
-                    >
-                      <option value="rtsp">RTSP / RTSPS -&gt; WebRTC Gateway</option>
-                      <option value="onvif">ONVIF Profile S/T</option>
-                      <option value="webrtc_whep">Direct WebRTC WHEP</option>
-                      <option value="hls">HLS Upstream Proxy</option>
-                      <option value="jt1078_gateway">JT/T 1078 MDVR Gateway</option>
-                      <option value="vendor_cloud_api">Vendor Cloud SDK Proxy</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-500 block mb-1">
-                      Private VPN / Tunnel Host
+                      Camera Address / IP
                     </label>
                     <input
                       type="text"
@@ -1482,19 +1406,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      RTSP Port
-                    </label>
-                    <input
-                      type="number"
-                      disabled={!isAdmin}
-                      value={mdvrPort}
-                      onChange={(e) => setMdvrPort(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-bold text-slate-500 block mb-1">
-                      Device Username (Encrypted)
+                      Camera Username
                     </label>
                     <input
                       type="text"
@@ -1507,7 +1419,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      Device Password (Never Sent to UI)
+                      Camera Password
                     </label>
                     <input
                       type="password"
@@ -1519,17 +1431,70 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                     />
                   </div>
                 </div>
+
+                <div className="pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMdvrAdvanced((v) => !v)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-display font-bold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    Advanced Settings
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showMdvrAdvanced ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {showMdvrAdvanced && (
+                    <div className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/55 border border-slate-200/70 dark:border-slate-700/70">
+                      <div>
+                        <label className="font-bold text-slate-500 block mb-1">
+                          Video Stream Type
+                        </label>
+                        <select
+                          disabled={!isAdmin}
+                          value={mdvrProtocol}
+                          onChange={(e) =>
+                            setMdvrProtocol(e.target.value as MdvrProtocolType)
+                          }
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 font-bold"
+                        >
+                          <option value="rtsp">Standard Live Video (RTSP)</option>
+                          <option value="onvif">ONVIF Camera</option>
+                          <option value="webrtc_whep">Direct Browser Live Stream</option>
+                          <option value="hls">HLS Video Stream</option>
+                          <option value="jt1078_gateway">Bus MDVR Gateway</option>
+                          <option value="vendor_cloud_api">Camera Cloud Account</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-500 block mb-1">
+                          Port Number
+                        </label>
+                        <input
+                          type="number"
+                          disabled={!isAdmin}
+                          value={mdvrPort}
+                          onChange={(e) => setMdvrPort(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button
                   type="submit"
                   disabled={!isAdmin}
                   className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" />
-                  Register 4-Channel MDVR Unit
+                  Save 4-Camera CCTV Unit
                 </button>
               </form>
 
-              {/* 4. Atomic Hardware Assignment & Replacement */}
+              {/* 4. Link GPS or CCTV to a Bus */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1539,11 +1504,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       assignType,
                       assignDeviceId,
                       replaceExisting,
-                      replaceExisting ? 'Admin hardware swap' : undefined
+                      replaceExisting ? 'Replaced bus device' : undefined
                     );
                     addToast({
-                      title: 'Hardware Bound Safely',
-                      message: `${assignType.toUpperCase()} unit assigned exclusively to selected bus.`,
+                      title: 'Device Connected',
+                      message: `${assignType === 'gps' ? 'GPS tracker' : '4-camera CCTV unit'} is now linked to the selected bus.`,
                       type: 'success',
                     });
                   });
@@ -1552,12 +1517,12 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               >
                 <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Link2 className="w-4 h-4 text-emerald-600" />
-                  4. Assign or Replace Bus Hardware (Conflict Protected)
+                  4. Link GPS or CCTV to a Bus
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      Target Vehicle
+                      Select Bus
                     </label>
                     <select
                       required
@@ -1566,7 +1531,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       onChange={(e) => setAssignVehicleId(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold"
                     >
-                      <option value="">Select Bus...</option>
+                      <option value="">Choose Bus...</option>
                       {vehicles.map((v) => (
                         <option key={v.id} value={v.id}>
                           {v.vehicleCode} ({v.registrationNumber})
@@ -1576,7 +1541,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   </div>
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      Hardware Type
+                      Device Type
                     </label>
                     <select
                       disabled={!isAdmin}
@@ -1587,13 +1552,13 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       }}
                       className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold"
                     >
-                      <option value="gps">GPS Module</option>
-                      <option value="mdvr">4-CH MDVR</option>
+                      <option value="gps">GPS Tracker</option>
+                      <option value="mdvr">4-Camera CCTV</option>
                     </select>
                   </div>
                   <div>
                     <label className="font-bold text-slate-500 block mb-1">
-                      {assignType === 'gps' ? 'GPS IMEI' : 'MDVR Unit'}
+                      {assignType === 'gps' ? 'GPS Tracker ID' : 'CCTV Unit ID'}
                     </label>
                     <select
                       required
@@ -1602,17 +1567,17 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       onChange={(e) => setAssignDeviceId(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono font-bold"
                     >
-                      <option value="">Select Device...</option>
+                      <option value="">Choose Device...</option>
                       {assignType === 'gps'
                         ? gpsDevices.map((g) => (
                             <option key={g.id} value={g.id}>
-                              {g.imei} {g.assignedVehicleId ? '(Assigned)' : '(Free)'}
+                              {g.imei} {g.assignedVehicleId ? '(In Use)' : '(Free)'}
                             </option>
                           ))
                         : mdvrDevices.map((m) => (
                             <option key={m.id} value={m.id}>
                               {m.mdvrDeviceId}{' '}
-                              {m.assignedVehicleId ? '(Assigned)' : '(Free)'}
+                              {m.assignedVehicleId ? '(In Use)' : '(Free)'}
                             </option>
                           ))}
                     </select>
@@ -1626,7 +1591,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                     onChange={(e) => setReplaceExisting(e.target.checked)}
                     className="rounded accent-red-600"
                   />
-                  Replace existing {assignType.toUpperCase()} device on this vehicle (logs audit trail)
+                  Replace the current {assignType === 'gps' ? 'GPS tracker' : 'CCTV unit'} if this bus already has one
                 </label>
 
                 <button
@@ -1635,7 +1600,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                   className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  Bind Hardware Device Exclusively
+                  Connect to Bus
                 </button>
               </form>
             </div>
@@ -1645,7 +1610,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               {/* GPS Modules List */}
               <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-3">
                 <h4 className="text-sm font-display font-extrabold text-slate-900 dark:text-white">
-                  Registered GPS Modules ({gpsDevices.length})
+                  Saved GPS Trackers ({gpsDevices.length})
                 </h4>
                 {gpsDevices.map((g) => (
                   <div
@@ -1661,7 +1626,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       </div>
                       <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 mt-0.5">
                         <span>
-                          {g.manufacturer} {g.model} · {g.protocol}
+                          {g.manufacturer} {g.model}
                         </span>
                         {(g.networkType === 'wifi' ||
                           g.networkType === 'dual_wifi_4g' ||
@@ -1685,7 +1650,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                               await rotateGpsSecret(g.id);
                             })
                           }
-                          title="Rotate GPS Device Key"
+                          title="Generate New Key"
                           className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200"
                         >
                           <KeyRound className="w-3.5 h-3.5" />
@@ -1699,7 +1664,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               {/* MDVRs + Channel Label Config List */}
               <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-3">
                 <h4 className="text-sm font-display font-extrabold text-slate-900 dark:text-white">
-                  Registered 4-Channel MDVRs ({mdvrDevices.length})
+                  Saved 4-Camera CCTV Units ({mdvrDevices.length})
                 </h4>
                 {mdvrDevices.map((m) => (
                   <div
@@ -1711,12 +1676,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                         <div className="font-mono font-extrabold text-slate-900 dark:text-white">
                           {m.mdvrDeviceId}{' '}
                           <span className="text-[10px] text-emerald-600">
-                            {m.hasCredentials ? '(Creds Encrypted)' : ''}
+                            {m.hasCredentials ? '(Password Saved)' : ''}
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-500">
-                          {m.manufacturer} · {m.protocol.toUpperCase()} · Host:{' '}
-                          {m.privateHost || 'Gateway Path'}
+                          {m.manufacturer} · {m.privateHost || 'Automatic Stream'}
                         </div>
                       </div>
                       {isAdmin && (
@@ -1739,7 +1703,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                           }}
                           className="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-bold"
                         >
-                          {editingMdvrId === m.id ? 'Close' : 'Configure 4 Cams'}
+                          {editingMdvrId === m.id ? 'Close' : 'Edit 4 Cameras'}
                         </button>
                       )}
                     </div>
@@ -1772,7 +1736,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                                 next[i] = { ...cd, streamPath: e.target.value };
                                 setChannelDrafts(next);
                               }}
-                              placeholder="gateway/path"
+                              placeholder="camera stream link"
                               className="col-span-4 px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono"
                             />
                             <input
@@ -1794,15 +1758,15 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                               await updateMdvrChannels(m.id, channelDrafts);
                               setEditingMdvrId(null);
                               addToast({
-                                title: '4 Camera Channels Updated',
-                                message: `Saved labels & Media Gateway paths for ${m.mdvrDeviceId}.`,
+                                title: 'Cameras Updated',
+                                message: `Saved camera names and links for ${m.mdvrDeviceId}.`,
                                 type: 'success',
                               });
                             })
                           }
                           className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold"
                         >
-                          Save Camera Config
+                          Save Camera Settings
                         </button>
                       </div>
                     )}
@@ -1815,7 +1779,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
             {vehicles.length > 0 && isAdmin && (
               <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-2">
                 <h4 className="text-sm font-display font-extrabold text-slate-900 dark:text-white">
-                  Registered Vehicles Quick Actions
+                  Manage Added Buses
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
                   {vehicles.map((v) => (
@@ -1835,7 +1799,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                             }
                             className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-700 font-bold"
                           >
-                            Unbind GPS
+                            Remove GPS
                           </button>
                         )}
                         {v.mdvrDeviceId && (
@@ -1846,7 +1810,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                             }
                             className="px-2 py-1 rounded-lg bg-amber-500/15 text-amber-700 font-bold"
                           >
-                            Unbind MDVR
+                            Remove CCTV
                           </button>
                         )}
                         <button
@@ -1855,7 +1819,7 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                             void handleAction(() => deleteVehicle(v.id))
                           }
                           className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
-                          title="Delete Vehicle"
+                          title="Delete Bus"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1868,17 +1832,17 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
           </div>
         )}
 
-        {/* SUB-TAB 3: HARDWARE EVENTS, ASSIGNMENT HISTORY & CCTV ACCESS LOGS */}
+        {/* SUB-TAB 3: ACTIVITY & CAMERA LOGS */}
         {subTab === 'logs' && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-3">
               <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <Wifi className="w-4 h-4 text-blue-500" />
-                Device Communication &amp; Connection Events ({events.length})
+                GPS &amp; Device Activity ({events.length})
               </h3>
               <div className="space-y-2 max-h-96 overflow-y-auto pr-1 text-xs">
                 {events.length === 0 ? (
-                  <p className="text-slate-400">No connection events logged yet.</p>
+                  <p className="text-slate-400">No activity recorded yet.</p>
                 ) : (
                   events.map((ev) => (
                     <div
@@ -1906,11 +1870,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-3">
                 <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-500" />
-                  CCTV Stream Access Audit Log ({cctvAccessLogs.length})
+                  CCTV Viewing Log ({cctvAccessLogs.length})
                 </h3>
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
                   {cctvAccessLogs.length === 0 ? (
-                    <p className="text-slate-400">No CCTV stream access records yet.</p>
+                    <p className="text-slate-400">No camera viewing records yet.</p>
                   ) : (
                     cctvAccessLogs.map((l) => (
                       <div
@@ -1937,11 +1901,11 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
               <div className="rounded-3xl bg-white/88 dark:bg-slate-900/88 border border-white/95 dark:border-white/15 p-5 shadow-lg space-y-3">
                 <h3 className="text-sm font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Link2 className="w-4 h-4 text-emerald-500" />
-                  Hardware Assignment &amp; Swap History ({assignments.length})
+                  Device Link History ({assignments.length})
                 </h3>
                 <div className="space-y-2 max-h-44 overflow-y-auto pr-1 text-xs">
                   {assignments.length === 0 ? (
-                    <p className="text-slate-400">No device assignments logged yet.</p>
+                    <p className="text-slate-400">No device links recorded yet.</p>
                   ) : (
                     assignments.map((a) => (
                       <div
@@ -1950,13 +1914,13 @@ Body:   { "imei": "${lastCreatedGpsSecret.imei}", "lat": 6.9344, "lng": 79.8528,
                       >
                         <div>
                           <div className="font-bold">
-                            {a.vehicleCode} ← {a.deviceType.toUpperCase()}{' '}
+                            {a.vehicleCode} ← {a.deviceType === 'gps' ? 'GPS' : 'CCTV'}{' '}
                             {a.deviceIdentifier}
                           </div>
                           <div className="text-[10.5px] text-slate-500">
                             By {a.assignedBy}
                             {a.unassignedAt
-                              ? ` · Unassigned (${a.replaceReason || 'replaced'})`
+                              ? ` · Removed (${a.replaceReason || 'replaced'})`
                               : ' · Active'}
                           </div>
                         </div>

@@ -11,11 +11,9 @@ import {
   PlusCircle,
   ArrowRight,
   Clock,
-  Radio,
   SatelliteDish,
   Camera,
   AlertTriangle,
-  Globe2,
   Compass,
 } from 'lucide-react';
 import { useActiveFleetBuses, useBusStore } from '../../store/useBusStore';
@@ -45,15 +43,12 @@ export const BusDetailPanel: React.FC = () => {
     selectBus,
     toggleFollowBus,
     setShowLeftPanel,
-    setBusTrackingMode,
-    simulateLiveGpsRoadPing,
     changeBusRoute,
     startBusPlayback,
     stopBusPlayback,
     setPlaybackIndex,
     togglePlaybackPlaying,
     setPlaybackSpeed,
-    openStreetViewForBus,
   } = useBusStore();
 
   const { systemMode, setCctvModalVehicleId } = useHardwareStore();
@@ -181,17 +176,6 @@ export const BusDetailPanel: React.FC = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/25 pointer-events-none" />
 
-          {/* Top-Left Google Street View Quick Badge */}
-          <button
-            type="button"
-            onClick={() => openStreetViewForBus(selectedBus.id)}
-            title="Open Live Google Street View & Google Earth 3D"
-            className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-slate-950/75 hover:bg-slate-950/95 backdrop-blur-md text-amber-300 text-[10px] font-display font-extrabold border border-white/20 flex items-center gap-1 shadow-md transition-transform hover:scale-105"
-          >
-            <Globe2 className="w-3 h-3" />
-            <span>Street View &amp; Earth</span>
-          </button>
-
           {/* Top-Right Close Hit Target */}
           <button
             type="button"
@@ -249,8 +233,8 @@ export const BusDetailPanel: React.FC = () => {
           </div>
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
             <span className="truncate">{selectedBus.model}</span>
-            <span className="font-semibold text-slate-700 dark:text-slate-300 shrink-0">
-              {selectedBus.driverName}
+            <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+              Rt {selectedBus.routeNumber}
             </span>
           </div>
         </div>
@@ -310,18 +294,19 @@ export const BusDetailPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Tracking Mode Switcher / Real Hardware Strip */}
-        {selectedBus.dataSource === 'real_hardware' || systemMode === 'real_hardware' ? (
+        {/* Live Hardware GPS Telemetry Strip (Real Hardware Mode Only) */}
+        {(selectedBus.dataSource === 'real_hardware' ||
+          systemMode === 'real_hardware') && (
           <div className="mt-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[10.5px] space-y-1">
             <div className="flex items-center justify-between font-display font-extrabold text-emerald-700 dark:text-emerald-300">
               <span className="flex items-center gap-1">
                 <SatelliteDish className="w-3.5 h-3.5" />
-                REAL HARDWARE TELEMETRY
+                LIVE GPS TELEMETRY
               </span>
               <span className="font-mono">{selectedBus.vehicleCode || selectedBus.id}</span>
             </div>
             <div className="flex items-center justify-between font-mono text-[10px] text-slate-600 dark:text-slate-300">
-              <span>IMEI: {selectedBus.imei}</span>
+              <span>ID: {selectedBus.imei}</span>
               <span>
                 {selectedBus.gpsTimestamp
                   ? `Fix: ${formatColomboTime(selectedBus.gpsTimestamp)}`
@@ -333,43 +318,6 @@ export const BusDetailPanel: React.FC = () => {
                 <AlertTriangle className="w-3 h-3 shrink-0" />
                 <span>GPS Offline — Showing Last-Known Location</span>
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="mt-2 flex items-center gap-1.5 bg-slate-100/90 dark:bg-[#111c33]/85 p-1 rounded-xl border border-slate-200/80 dark:border-white/10 text-[10.5px] font-display font-bold">
-            <button
-              type="button"
-              onClick={() => setBusTrackingMode(selectedBus.id, 'simulation')}
-              className={`flex-1 py-1 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                (selectedBus.trackingMode || 'simulation') === 'simulation'
-                  ? 'bg-red-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10'
-              }`}
-            >
-              <Radio className="w-3 h-3" />
-              <span>Demo Sim</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setBusTrackingMode(selectedBus.id, 'live_gps')}
-              className={`flex-1 py-1 px-2 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                selectedBus.trackingMode === 'live_gps'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-white/10'
-              }`}
-            >
-              <SatelliteDish className="w-3 h-3" />
-              <span>Road Snap</span>
-            </button>
-            {selectedBus.trackingMode === 'live_gps' && (
-              <button
-                type="button"
-                onClick={() => simulateLiveGpsRoadPing(selectedBus.id)}
-                className="py-1 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white shadow-sm whitespace-nowrap"
-                title="Send Test Demo GPS Coordinates Snapped to Road Geometry"
-              >
-                Demo Ping
-              </button>
             )}
           </div>
         )}
@@ -418,24 +366,14 @@ export const BusDetailPanel: React.FC = () => {
 
       {/* Action Pill Stack */}
       <div className="mt-3 space-y-1.5">
-        <div className="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            onClick={() => openStreetViewForBus(selectedBus.id)}
-            className="py-2 px-3 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-display font-extrabold text-[11px] shadow-md flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Globe2 className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Google Street View</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCctvModalVehicleId(selectedBus.id)}
-            className="py-2 px-3 rounded-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-display font-extrabold text-[11px] border border-white/15 shadow-md flex items-center justify-center gap-1.5 transition-all"
-          >
-            <Camera className="w-3.5 h-3.5 text-red-400 shrink-0" />
-            <span className="truncate">4-CH Live CCTV</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setCctvModalVehicleId(selectedBus.id)}
+          className="w-full py-2.5 px-4 rounded-full bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-display font-extrabold text-xs border border-white/15 shadow-md flex items-center justify-center gap-2 transition-all"
+        >
+          <Camera className="w-3.5 h-3.5 text-red-400 shrink-0" />
+          <span>4-CH Live CCTV</span>
+        </button>
         <button
           type="button"
           onClick={handlePlaybackClick}

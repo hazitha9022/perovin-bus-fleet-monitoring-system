@@ -12,7 +12,6 @@ import { EnterpriseAnalyticsView } from './components/reports/EnterpriseAnalytic
 import { AlertsDrawer } from './components/alerts/AlertsView';
 import { AdminManagementView } from './components/management/AdminManagementView';
 import { CctvGridModal } from './components/cctv/CctvGridModal';
-import { GoogleEarthStreetViewModal } from './components/map/GoogleEarthStreetViewModal';
 
 export const App: React.FC = () => {
   const {
@@ -86,7 +85,6 @@ export const App: React.FC = () => {
 
       <AlertsDrawer />
       <CommandPaletteModal />
-      <GoogleEarthStreetViewModal />
       <PassengerShareModal />
       <CctvGridModal />
       <ToastStack />

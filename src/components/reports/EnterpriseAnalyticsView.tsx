@@ -534,9 +534,6 @@ export const EnterpriseAnalyticsView: React.FC = () => {
                         <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-extrabold text-xs border border-slate-900">
                           {tr.numberPlate}
                         </span>
-                        <div className="text-[10.5px] text-slate-500 mt-0.5">
-                          {tr.driverName}
-                        </div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-bold text-slate-800 dark:text-slate-200">

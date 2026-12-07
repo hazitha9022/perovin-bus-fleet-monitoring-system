@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   Radio,
   Sparkles,
-  KeyRound,
 } from 'lucide-react';
 import { DEMO_USERS } from '../../data/seedData';
 import { useBusStore } from '../../store/useBusStore';
@@ -29,11 +28,6 @@ export const LoginScreen: React.FC = () => {
   useEffect(() => {
     void refreshMode().catch(() => {});
   }, [refreshMode]);
-
-  const handleAutoFillAdmin = () => {
-    setIdentifier('fleet@ashokleyland.lk');
-    setPassword('LalAdmin@2026');
-  };
 
   return (
     <div className="min-h-[100dvh] w-full bg-[#edf2f9] dark:bg-[#070c18] relative overflow-x-hidden flex items-center justify-center p-3 sm:p-6 select-none transition-colors duration-300">
@@ -109,8 +103,8 @@ export const LoginScreen: React.FC = () => {
               },
               {
                 icon: Globe2,
-                title: 'Google Earth',
-                sub: '& 360° Street View',
+                title: 'Google Maps',
+                sub: 'Road, Earth & Satellite',
                 color: 'text-amber-400',
               },
               {
@@ -121,8 +115,8 @@ export const LoginScreen: React.FC = () => {
               },
               {
                 icon: Sparkles,
-                title: 'Wi-Fi GPS',
-                sub: 'CAN-Bus Health',
+                title: 'Wi-Fi & 4G GPS',
+                sub: 'Live Location',
                 color: 'text-emerald-400',
               },
             ].map((feat) => {
@@ -170,7 +164,7 @@ export const LoginScreen: React.FC = () => {
                 Control Room Sign In
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Authenticate with your Lanka Ashok Leyland corporate credentials to access live GPS, CAN-Bus fuel telemetry, and 4-CH CCTV.
+                Authenticate with your Lanka Ashok Leyland corporate credentials to access live GPS bus tracking and 4-channel CCTV.
               </p>
             </div>
 
@@ -192,19 +186,9 @@ export const LoginScreen: React.FC = () => {
               className="space-y-4"
             >
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-display font-bold text-slate-700 dark:text-slate-300">
-                    Corporate Email or Mobile (+94)
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleAutoFillAdmin}
-                    className="text-[10.5px] font-display font-extrabold text-red-600 dark:text-amber-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    <KeyRound className="w-3 h-3" />
-                    Auto-fill Admin
-                  </button>
-                </div>
+                <label className="text-xs font-display font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
+                  Corporate Email or Mobile (+94)
+                </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input

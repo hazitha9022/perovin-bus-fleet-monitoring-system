@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Search,
@@ -59,6 +59,55 @@ export const FleetMonitorView: React.FC = () => {
   const [provinceFilter, setProvinceFilter] = useState<SriLankaProvince | 'all'>(
     'all'
   );
+  const [showFsExit, setShowFsExit] = useState(false);
+  const fsHideTimerRef = useRef<number | null>(null);
+  const fsBtnHoveredRef = useRef(false);
+
+  const scheduleHideFsExit = useCallback(() => {
+    if (fsHideTimerRef.current !== null) {
+      window.clearTimeout(fsHideTimerRef.current);
+      fsHideTimerRef.current = null;
+    }
+    if (!fsBtnHoveredRef.current) {
+      fsHideTimerRef.current = window.setTimeout(() => {
+        setShowFsExit(false);
+      }, 2500);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!mapFullscreen) {
+      if (fsHideTimerRef.current !== null) {
+        window.clearTimeout(fsHideTimerRef.current);
+        fsHideTimerRef.current = null;
+      }
+      fsBtnHoveredRef.current = false;
+      setShowFsExit(false);
+      return;
+    }
+
+    const revealExit = () => {
+      setShowFsExit(true);
+      scheduleHideFsExit();
+    };
+
+    revealExit();
+    window.addEventListener('pointermove', revealExit, { passive: true });
+    window.addEventListener('pointerdown', revealExit, { passive: true });
+    window.addEventListener('touchstart', revealExit, { passive: true });
+    window.addEventListener('keydown', revealExit);
+
+    return () => {
+      if (fsHideTimerRef.current !== null) {
+        window.clearTimeout(fsHideTimerRef.current);
+        fsHideTimerRef.current = null;
+      }
+      window.removeEventListener('pointermove', revealExit);
+      window.removeEventListener('pointerdown', revealExit);
+      window.removeEventListener('touchstart', revealExit);
+      window.removeEventListener('keydown', revealExit);
+    };
+  }, [mapFullscreen, scheduleHideFsExit]);
   const [showProvinceSelect, setShowProvinceSelect] = useState<boolean>(false);
   const [showWeatherPopover, setShowWeatherPopover] = useState<boolean>(false);
 
@@ -357,22 +406,58 @@ export const FleetMonitorView: React.FC = () => {
       <LiveBusMap className="w-full h-full" />
 
       {mapFullscreen ? (
-        /* Clean Map Fullscreen Mode: hide all UI overlays except a subtle exit pill */
-        <button
-          type="button"
-          onClick={() => {
-            setMapFullscreen(false);
-            if (typeof document !== 'undefined' && document.fullscreenElement) {
-              void document.exitFullscreen?.().catch(() => {});
-            }
-          }}
-          aria-label="Exit clean fullscreen map"
-          title="Exit Fullscreen (Esc)"
-          className="fixed top-3 right-3 z-[500] px-3.5 py-2 rounded-full lal-glass-panel text-slate-800 dark:text-white text-xs font-display font-extrabold flex items-center gap-1.5 shadow-lg opacity-80 hover:opacity-100 hover:scale-105 transition-all tap-target"
-        >
-          <Minimize2 className="w-4 h-4 text-red-500" />
-          <span>Exit Fullscreen</span>
-        </button>
+        /* Clean Map Fullscreen Mode: auto-hides Exit pill and reveals on mouse move, tap, or key press */
+        <div className="fixed top-4 inset-x-0 z-[500] flex justify-center pointer-events-none px-4">
+          <AnimatePresence>
+            {showFsExit && (
+              <motion.button
+                key="fs-exit-pill"
+                type="button"
+                initial={{ opacity: 0, y: -14, scale: 0.94 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -14, scale: 0.94 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                onMouseEnter={() => {
+                  fsBtnHoveredRef.current = true;
+                  if (fsHideTimerRef.current !== null) {
+                    window.clearTimeout(fsHideTimerRef.current);
+                    fsHideTimerRef.current = null;
+                  }
+                }}
+                onMouseLeave={() => {
+                  fsBtnHoveredRef.current = false;
+                  scheduleHideFsExit();
+                }}
+                onFocus={() => {
+                  fsBtnHoveredRef.current = true;
+                  if (fsHideTimerRef.current !== null) {
+                    window.clearTimeout(fsHideTimerRef.current);
+                    fsHideTimerRef.current = null;
+                  }
+                }}
+                onBlur={() => {
+                  fsBtnHoveredRef.current = false;
+                  scheduleHideFsExit();
+                }}
+                onClick={() => {
+                  setMapFullscreen(false);
+                  if (
+                    typeof document !== 'undefined' &&
+                    document.fullscreenElement
+                  ) {
+                    void document.exitFullscreen?.().catch(() => {});
+                  }
+                }}
+                aria-label="Exit clean fullscreen map"
+                title="Exit Fullscreen (Esc)"
+                className="pointer-events-auto px-4 py-2 rounded-full lal-glass-panel text-slate-800 dark:text-white text-xs font-display font-extrabold flex items-center gap-1.5 shadow-xl hover:scale-105 active:scale-95 transition-transform tap-target"
+              >
+                <Minimize2 className="w-4 h-4 text-red-500" />
+                <span>Exit Fullscreen</span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
       ) : (
         <>
           {/* ── DESKTOP: Left Floating Glass Panel (lg+) ── */}

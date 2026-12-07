@@ -1,20 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Bus as BusIcon,
-  UserCheck,
   Plus,
   Trash2,
   AlertCircle,
-  Send,
   MapPin,
   Sun,
   Moon,
   Globe,
   CheckCircle2,
   ShieldAlert,
-  Globe2,
-  KeyRound,
-  Eye,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { useBusStore } from '../../store/useBusStore';
 import {
@@ -26,7 +25,6 @@ import { TRANSLATIONS } from '../../i18n/translations';
 import type {
   Geofence,
   LanguageCode,
-  MapLayerStyle,
   SriLankaProvince,
 } from '../../types/bustrack';
 
@@ -56,41 +54,30 @@ const SRI_LANKA_LANGUAGES: {
   },
 ];
 
+const BUSES_PER_PAGE = 10;
+
 export const AdminManagementView: React.FC = () => {
   const {
     buses,
-    drivers,
     routes,
     geofences,
     theme,
     lang,
-    mapLayer,
     mapOverlays,
-    googleMapsApiKey,
     setLang,
     addBus,
     deleteBus,
-    addDriver,
-    deleteDriver,
-    assignDriverToBus,
     addGeofence,
     deleteGeofence,
-    simulateGpsIngest,
     selectBus,
     setActiveMenuTab,
     setMapView,
-    setMapLayer,
     toggleMapOverlay,
-    setGoogleMapsApiKey,
-    openStreetViewForBus,
-    openStreetViewAtPoint,
     toggleTheme,
   } = useBusStore();
 
   const t = TRANSLATIONS[lang];
-  const [tab, setTab] = useState<'buses' | 'drivers' | 'geofences' | 'google'>(
-    'buses'
-  );
+  const [tab, setTab] = useState<'buses' | 'geofences'>('buses');
 
   // Add Bus State
   const [plate, setPlate] = useState('');
@@ -98,11 +85,33 @@ export const AdminManagementView: React.FC = () => {
   const [routeId, setRouteId] = useState(routes[0]?.id || 'route-01');
   const [imei, setImei] = useState('');
   const [plateError, setPlateError] = useState<string | null>(null);
+  const [busQuery, setBusQuery] = useState('');
+  const [busPage, setBusPage] = useState(1);
 
-  // Add Driver State
-  const [driverName, setDriverName] = useState('');
-  const [driverPhone, setDriverPhone] = useState('+94 77 ');
-  const [driverLicense, setDriverLicense] = useState('');
+  const filteredBuses = useMemo(() => {
+    const q = busQuery.trim().toLowerCase();
+    if (!q) return buses;
+    return buses.filter(
+      (bus) =>
+        bus.numberPlate.toLowerCase().includes(q) ||
+        bus.model.toLowerCase().includes(q) ||
+        bus.startTown.toLowerCase().includes(q) ||
+        bus.endTown.toLowerCase().includes(q) ||
+        bus.routeNumber.toLowerCase().includes(q) ||
+        bus.imei.toLowerCase().includes(q)
+    );
+  }, [buses, busQuery]);
+
+  const totalBusPages = Math.max(
+    1,
+    Math.ceil(filteredBuses.length / BUSES_PER_PAGE)
+  );
+  const currentBusPage = Math.min(busPage, totalBusPages);
+  const pageStartIndex = (currentBusPage - 1) * BUSES_PER_PAGE;
+  const paginatedBuses = useMemo(
+    () => filteredBuses.slice(pageStartIndex, pageStartIndex + BUSES_PER_PAGE),
+    [filteredBuses, pageStartIndex]
+  );
 
   // Add Geofence State
   const [geoName, setGeoName] = useState('');
@@ -112,9 +121,6 @@ export const AdminManagementView: React.FC = () => {
   const [geoRadius, setGeoRadius] = useState('2500');
   const [geoProvince, setGeoProvince] = useState<SriLankaProvince>('Western');
   const [geoSpeedAdv, setGeoSpeedAdv] = useState('40');
-
-  // Google Key Draft
-  const [apiKeyDraft, setApiKeyDraft] = useState<string>(googleMapsApiKey);
 
   return (
     <div className="min-h-screen w-full bg-[#edf2f9] dark:bg-[#070c18] pt-[118px] md:pt-[134px] lg:pt-24 pb-8 lg:pb-12 pl-4 md:pl-6 lg:pl-24 pr-4 md:pr-6 overflow-x-hidden overflow-y-auto transition-colors duration-300">
@@ -146,18 +152,6 @@ export const AdminManagementView: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setTab('drivers')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold flex items-center gap-1.5 ${
-                  tab === 'drivers'
-                    ? 'bg-red-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <UserCheck className="w-4 h-4" />
-                {t.settings.driversTab} ({drivers.length})
-              </button>
-              <button
-                type="button"
                 onClick={() => setTab('geofences')}
                 className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold flex items-center gap-1.5 ${
                   tab === 'geofences'
@@ -167,18 +161,6 @@ export const AdminManagementView: React.FC = () => {
               >
                 <ShieldAlert className="w-4 h-4" />
                 Geofences ({geofences.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('google')}
-                className={`px-3.5 py-2 rounded-xl text-xs font-display font-bold flex items-center gap-1.5 ${
-                  tab === 'google'
-                    ? 'bg-red-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                <Globe2 className="w-4 h-4" />
-                Google Maps &amp; Earth
               </button>
             </div>
 
@@ -336,7 +318,7 @@ export const AdminManagementView: React.FC = () => {
 
               <div>
                 <label className="text-xs font-bold text-slate-500 block mb-1">
-                  CAN-Bus / GPS IMEI *
+                  GPS Device ID / IMEI *
                 </label>
                 <input
                   type="text"
@@ -359,182 +341,126 @@ export const AdminManagementView: React.FC = () => {
               </div>
             </form>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {buses.map((bus) => (
-                <div
-                  key={bus.id}
-                  className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-extrabold text-xs border border-slate-900">
-                        {bus.numberPlate}
-                      </span>
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {bus.model}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-1 truncate">
-                      {bus.startTown} → {bus.endTown} · Fuel: {bus.fuelLevelPct}%
-                      ({bus.kmPerLiter} km/L)
-                    </div>
-                  </div>
+            {/* Quick Search Filter Bar */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={busQuery}
+                  onChange={(e) => {
+                    setBusQuery(e.target.value);
+                    setBusPage(1);
+                  }}
+                  placeholder="Filter by plate, model, or route..."
+                  className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                />
+                {busQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBusQuery('');
+                      setBusPage(1);
+                    }}
+                    aria-label="Clear filter"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openStreetViewForBus(bus.id)}
-                      title="Open Live Google Street View & Earth"
-                      className="p-2 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                    >
-                      <Globe2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectBus(bus.id, true);
-                        setActiveMenuTab('map');
-                      }}
-                      title="Track Bus on Internal Corporate Map"
-                      className="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1"
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                      Locate
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => simulateGpsIngest(bus.id, 64, true)}
-                      title="Send Test CAN-Bus / GPS Packet"
-                      className="p-2 rounded-xl bg-blue-500/10 text-blue-600 hover:bg-blue-500/20"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteBus(bus.id)}
-                      className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+              <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                {filteredBuses.length === 0
+                  ? 'No matching buses'
+                  : `Showing ${pageStartIndex + 1}–${Math.min(
+                      pageStartIndex + BUSES_PER_PAGE,
+                      filteredBuses.length
+                    )} of ${filteredBuses.length}`}
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* TAB 2: DRIVERS & COACH ASSIGNMENT */}
-        {tab === 'drivers' && (
-          <div className="rounded-3xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl border border-white/90 dark:border-slate-800 p-6 shadow-xl space-y-6">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!driverName.trim()) return;
-                addDriver({
-                  name: driverName,
-                  phone: driverPhone,
-                  licenseNumber: driverLicense || 'B2410992',
-                });
-                setDriverName('');
-                setDriverLicense('');
-              }}
-              className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end pb-6 border-b border-slate-200/70 dark:border-slate-800"
-            >
-              <div>
-                <label className="text-xs font-bold text-slate-500 block mb-1">
-                  Driver Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={driverName}
-                  onChange={(e) => setDriverName(e.target.value)}
-                  placeholder="Sunil Shantha"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold"
-                />
+            {paginatedBuses.length === 0 ? (
+              <div className="py-10 text-center rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                No buses match &ldquo;{busQuery}&rdquo;.
               </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-500 block mb-1">
-                  Phone (+94) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={driverPhone}
-                  onChange={(e) => setDriverPhone(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-500 block mb-1">
-                  License No.
-                </label>
-                <input
-                  type="text"
-                  value={driverLicense}
-                  onChange={(e) => setDriverLicense(e.target.value)}
-                  placeholder="B2410992"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-display font-bold flex items-center justify-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                {t.settings.addDriver}
-              </button>
-            </form>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {drivers.slice(0, 30).map((drv) => (
-                <div
-                  key={drv.id}
-                  className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-white/75 dark:bg-slate-800/60"
-                >
-                  <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-white">
-                      {drv.name}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {paginatedBuses.map((bus) => (
+                  <div
+                    key={bus.id}
+                    className="p-3.5 rounded-2xl bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-mono font-extrabold text-xs border border-slate-900">
+                          {bus.numberPlate}
+                        </span>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                          {bus.model}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1 truncate">
+                        {bus.startTown} → {bus.endTown} · {bus.speedKmh} km/h
+                      </div>
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400">
-                      {drv.phone} · Score: {drv.safetyScore}/100
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectBus(bus.id, true);
+                          setActiveMenuTab('map');
+                        }}
+                        title="Show Bus on Map"
+                        className="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold flex items-center gap-1"
+                      >
+                        <MapPin className="w-3.5 h-3.5" />
+                        Locate
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteBus(bus.id)}
+                        className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
 
-                  <div className="flex items-center gap-2">
-                    <select
-                      aria-label={`Assign coach for ${drv.name}`}
-                      value={drv.assignedBusId || ''}
-                      onChange={(e) =>
-                        assignDriverToBus(
-                          drv.id,
-                          e.target.value ? e.target.value : null
-                        )
-                      }
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200"
-                    >
-                      <option value="">Unassigned (Standby)</option>
-                      {buses.slice(0, 30).map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.numberPlate}
-                        </option>
-                      ))}
-                    </select>
-
-                    <button
-                      type="button"
-                      onClick={() => deleteDriver(drv.id)}
-                      className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+            {/* Pagination Footer */}
+            {filteredBuses.length > BUSES_PER_PAGE && (
+              <div className="pt-4 border-t border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  Page {currentBusPage} of {totalBusPages}
                 </div>
-              ))}
-            </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentBusPage <= 1}
+                    onClick={() => setBusPage(Math.max(1, currentBusPage - 1))}
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-display font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 tap-target transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={currentBusPage >= totalBusPages}
+                    onClick={() =>
+                      setBusPage(Math.min(totalBusPages, currentBusPage + 1))
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/80 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-display font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 tap-target transition-colors"
+                  >
+                    Next
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -723,104 +649,6 @@ export const AdminManagementView: React.FC = () => {
                   </div>
                 </div>
               ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: GOOGLE MAPS, GOOGLE EARTH 3D & STREET VIEW INTEGRATION */}
-        {tab === 'google' && (
-          <div className="rounded-3xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl border border-white/90 dark:border-slate-800 p-6 shadow-xl space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-200/70 dark:border-slate-800">
-              <div>
-                <span className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-display font-extrabold inline-flex items-center gap-1.5">
-                  <Globe2 className="w-3.5 h-3.5" />
-                  Connected Geospatial Suite
-                </span>
-                <h2 className="text-lg font-display font-extrabold text-slate-900 dark:text-white mt-2">
-                  Google Maps, Google Earth 3D &amp; 360° Street View
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-                  Switch live fleet map cartography directly to Google Maps Roads, Google Earth Hybrid Satellite, or Google 3D Terrain. Inspect any coach or Sri Lanka highway coordinate in Google Street View &amp; Google Earth 3D Orbit.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  openStreetViewAtPoint(
-                    6.9344,
-                    79.8528,
-                    90,
-                    'Colombo Pettah Hub — Test Street View & Earth'
-                  )
-                }
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-display font-extrabold text-xs inline-flex items-center gap-2 shadow-lg shrink-0"
-              >
-                <Eye className="w-4 h-4" />
-                Test Google Earth &amp; Street View Studio
-              </button>
-            </div>
-
-            {/* Quick Base Layer Selector */}
-            <div className="space-y-2.5">
-              <label className="text-xs font-display font-extrabold text-slate-700 dark:text-slate-200 block">
-                Active Google Map Cartography (Google Maps Light / Dark, Google Earth &amp; Satellite)
-              </label>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {(
-                  [
-                    { id: 'google_light', label: 'Google Maps (Light)' },
-                    { id: 'google_dark', label: 'Google Maps (Dark)' },
-                    { id: 'google_earth', label: 'Google Earth' },
-                    { id: 'google_satellite', label: 'Google Satellite' },
-                  ] as { id: MapLayerStyle; label: string }[]
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setMapLayer(item.id);
-                      setActiveMenuTab('map');
-                    }}
-                    className={`p-3 rounded-2xl border text-xs font-display font-bold transition-all ${
-                      mapLayer === item.id
-                        ? 'bg-red-600 text-white border-red-500 shadow-md'
-                        : 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-red-300'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Optional Google Maps JavaScript API Key Configuration */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-display font-extrabold text-slate-900 dark:text-white">
-                <KeyRound className="w-4 h-4 text-amber-500" />
-                <span>
-                  Optional Google Maps JavaScript API Key (Inline 360° WebGL Street View Panorama)
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                Google Maps Road tiles, Google Earth Hybrid tiles, embedded Satellite/Corridor views, and 1-click Google Street View / Google Earth 3D Web launches work immediately without any API key. If your organization has a Google Cloud Maps JS API key, save it below to mount interactive 360° WebGL Street View Panoramas directly inside the modal.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2.5">
-                <input
-                  type="password"
-                  value={apiKeyDraft}
-                  onChange={(e) => setApiKeyDraft(e.target.value)}
-                  placeholder="AIzaSy... (Leave blank for keyless Google Earth & Maps embeds)"
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setGoogleMapsApiKey(apiKeyDraft)}
-                  className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-display font-bold shadow-sm"
-                >
-                  Save API Configuration
-                </button>
-              </div>
             </div>
           </div>
         )}

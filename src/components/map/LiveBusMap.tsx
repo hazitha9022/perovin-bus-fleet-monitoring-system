@@ -14,7 +14,6 @@ import {
   Plus,
   Minus,
   Layers,
-  Eye,
   Globe2,
   ShieldAlert,
   CloudRain,
@@ -153,20 +152,16 @@ const MapController: React.FC<{
   center: [number, number];
   zoom: number;
   followBusId: string | null;
-  pegmanMode: boolean;
   mapFullscreen: boolean;
   onViewportChange: (zoom: number) => void;
   onStopFollow: () => void;
-  onPegmanPick: (lat: number, lng: number) => void;
 }> = ({
   center,
   zoom,
   followBusId,
-  pegmanMode,
   mapFullscreen,
   onViewportChange,
   onStopFollow,
-  onPegmanPick,
 }) => {
   const map = useMap();
   const prevCenterRef = React.useRef<[number, number]>(center);
@@ -191,11 +186,6 @@ const MapController: React.FC<{
     zoomend: () => onViewportChange(map.getZoom()),
     dragstart: () => {
       if (followBusId) onStopFollow();
-    },
-    click: (e) => {
-      if (pegmanMode) {
-        onPegmanPick(e.latlng.lat, e.latlng.lng);
-      }
     },
   });
 
@@ -281,7 +271,6 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
     setMapFullscreen,
     setMapLayer,
     toggleMapOverlay,
-    openStreetViewAtPoint,
   } = useBusStore();
 
   const activeFleet = useActiveFleetBuses();
@@ -289,16 +278,6 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
   const systemMode = useHardwareStore((s) => s.systemMode);
   const [currentZoom, setCurrentZoom] = useState<number>(mapZoom);
   const [showLayerMenu, setShowLayerMenu] = useState<boolean>(false);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && mapOverlays.streetViewPegmanMode) {
-        toggleMapOverlay('streetViewPegmanMode');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mapOverlays.streetViewPegmanMode, toggleMapOverlay]);
 
   const routesMap = useMemo(() => {
     const m: Record<string, Route> = {};
@@ -387,7 +366,12 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
     mapOverlays.showAllFleetAtLowZoom,
   ]);
 
-  const activeOverlaysCount = Object.values(mapOverlays).filter(Boolean).length;
+  const activeOverlaysCount = [
+    mapOverlays.showGeofences,
+    mapOverlays.showSpeedCorridors,
+    mapOverlays.showWeatherRadar,
+    mapOverlays.showAllFleetAtLowZoom,
+  ].filter(Boolean).length;
 
   return (
     <div
@@ -397,25 +381,8 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           : mapLayer === 'google_earth' || mapLayer === 'google_satellite'
             ? 'bustrack-vibrant-map'
             : ''
-      } ${mapOverlays.streetViewPegmanMode ? 'cursor-crosshair' : ''} ${className}`}
+      } ${className}`}
     >
-      {/* Street View Pegman Active Floating Banner */}
-      {mapOverlays.streetViewPegmanMode && (
-        <div className="fixed top-[80px] left-1/2 -translate-x-1/2 z-[465] px-4 py-2 rounded-full bg-amber-500 text-slate-950 font-display font-extrabold text-xs shadow-[0_12px_30px_rgba(245,158,11,0.45)] flex items-center gap-2.5 border border-amber-300">
-          <Eye className="w-4 h-4 animate-bounce" />
-          <span>
-            Google Street View &amp; Earth Pin Active — Click any road or town on the map
-          </span>
-          <button
-            type="button"
-            onClick={() => toggleMapOverlay('streetViewPegmanMode')}
-            className="p-0.5 rounded-full bg-slate-950/15 hover:bg-slate-950/25"
-            title="Cancel Street View pick"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
 
       <MapContainer
         center={mapCenter}
@@ -440,14 +407,10 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           center={mapCenter}
           zoom={mapZoom}
           followBusId={followBusId}
-          pegmanMode={mapOverlays.streetViewPegmanMode}
           mapFullscreen={mapFullscreen}
           onViewportChange={setCurrentZoom}
           onStopFollow={() => {
             if (followBusId) toggleFollowBus(followBusId);
-          }}
-          onPegmanPick={(lat, lng) => {
-            openStreetViewAtPoint(lat, lng, 0);
           }}
         />
 
@@ -781,21 +744,6 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
             <Minus className="w-4 h-4" />
           </button>
         </div>
-
-        {/* Google Street View & Earth Pegman Pin Tool */}
-        <button
-          type="button"
-          onClick={() => toggleMapOverlay('streetViewPegmanMode')}
-          title="Google Street View & Earth Pin — Click any Sri Lanka highway to inspect in 360°"
-          aria-label="Toggle Google Street View pin mode"
-          className={`w-10 h-10 rounded-full backdrop-blur-xl border shadow-[0_8px_24px_rgba(15,23,42,0.1)] flex items-center justify-center hover:scale-105 transition-all ${
-            mapOverlays.streetViewPegmanMode
-              ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-amber-500/40'
-              : 'bg-white/88 dark:bg-[#0d1628]/85 border-white/95 dark:border-white/15 text-amber-600 dark:text-amber-400'
-          }`}
-        >
-          <Eye className="w-4 h-4" />
-        </button>
 
         {/* Map Layers & Live Overlays Button + Popover */}
         <div className="relative">

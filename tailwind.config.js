@@ -27,6 +27,11 @@ export default {
         'soft': '0 10px 30px -10px rgba(15, 23, 42, 0.1)',
         'floating': '0 20px 40px -15px rgba(15, 23, 42, 0.16)',
       },
+      opacity: {
+        12: '0.12',
+        88: '0.88',
+        92: '0.92',
+      },
     },
   },
   plugins: [],

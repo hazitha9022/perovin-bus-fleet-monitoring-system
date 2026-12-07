@@ -58,8 +58,6 @@ export const CommandPaletteModal: React.FC = () => {
     acknowledgeAllAlerts,
     selectBus,
     setMapView,
-    openStreetViewForBus,
-    openStreetViewAtPoint,
   } = useBusStore();
 
   const { setCctvModalVehicleId } = useHardwareStore();
@@ -144,18 +142,6 @@ export const CommandPaletteModal: React.FC = () => {
         },
       },
       {
-        id: 'act-pegman',
-        category: 'Quick Action',
-        title: 'Activate Google Street View Pin Mode',
-        subtitle: 'Click any road on Sri Lanka to open 360° Street View & Google Earth 3D',
-        icon: Globe2,
-        onSelect: () => {
-          close();
-          setActiveMenuTab('map');
-          toggleMapOverlay('streetViewPegmanMode');
-        },
-      },
-      {
         id: 'act-geofences',
         category: 'Quick Action',
         title: 'Toggle Geofences & Hill Hazard Zones on Map',
@@ -181,8 +167,8 @@ export const CommandPaletteModal: React.FC = () => {
       {
         id: 'act-hardware',
         category: 'Quick Action',
-        title: 'Open Hardware & 4-Channel Live MDVR CCTV Console',
-        subtitle: 'Manage GT06/Teltonika GPS trackers and 2×2 video streams',
+        title: 'Open Bus Trackers & 4-Channel Live CCTV',
+        subtitle: 'Manage GPS trackers and 4-camera live video feeds',
         icon: Cpu,
         onSelect: () => {
           close();
@@ -192,8 +178,8 @@ export const CommandPaletteModal: React.FC = () => {
       {
         id: 'act-settings',
         category: 'Quick Action',
-        title: 'Open Settings, Geofence Studio & Google API Key',
-        subtitle: 'Switch EN / සිංහල / தமிழ் language, manage fleet & configure Google key',
+        title: 'Open Manage, Geofence Zones & Map Style',
+        subtitle: 'Switch EN / සිංහල / தமிழ் language and manage buses & zones',
         icon: Settings,
         onSelect: () => {
           close();
@@ -215,7 +201,7 @@ export const CommandPaletteModal: React.FC = () => {
         id: 'act-clear-alerts',
         category: 'Quick Action',
         title: 'Acknowledge All Unread Fleet Alerts',
-        subtitle: 'Clear active overspeed, service, and fuel notification badges',
+        subtitle: 'Clear active overspeed and GPS offline alert badges',
         icon: CheckCircle2,
         onSelect: () => {
           close();
@@ -235,20 +221,13 @@ export const CommandPaletteModal: React.FC = () => {
         setActiveMenuTab('map');
         setMapView([c.lat, c.lng], 12);
       },
-      secondaryAction: {
-        label: 'Street View',
-        onClick: () => {
-          close();
-          openStreetViewAtPoint(c.lat, c.lng, 0, c.name, c.region);
-        },
-      },
     }));
 
     const coaches: CommandItem[] = activeFleet.map((b) => ({
       id: `bus-${b.id}`,
       category: 'Fleet Coach',
       title: `${b.numberPlate} — ${b.startTown} → ${b.endTown}`,
-      subtitle: `${b.driverName} · ${b.speedKmh} km/h · Fuel ${b.fuelLevelPct}% · Near ${b.currentTown}`,
+      subtitle: `${b.speedKmh} km/h · Near ${b.currentTown}`,
       icon: BusIcon,
       onSelect: () => {
         close();
@@ -256,13 +235,6 @@ export const CommandPaletteModal: React.FC = () => {
         selectBus(b.id, true);
       },
       secondaryAction: {
-        label: 'Street View',
-        onClick: () => {
-          close();
-          openStreetViewForBus(b.id);
-        },
-      },
-      tertiaryAction: {
         label: 'CCTV',
         onClick: () => {
           close();
@@ -295,8 +267,6 @@ export const CommandPaletteModal: React.FC = () => {
     acknowledgeAllAlerts,
     selectBus,
     setMapView,
-    openStreetViewForBus,
-    openStreetViewAtPoint,
     setCctvModalVehicleId,
   ]);
 
@@ -340,7 +310,7 @@ export const CommandPaletteModal: React.FC = () => {
                   items[activeIndex].onSelect();
                 }
               }}
-              placeholder="Search 100 buses (WP ND-3302), drivers, cities, Street View, or commands…"
+              placeholder="Search buses (WP ND-3302), cities, or quick actions…"
               className="flex-1 bg-transparent text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
             />
             <button

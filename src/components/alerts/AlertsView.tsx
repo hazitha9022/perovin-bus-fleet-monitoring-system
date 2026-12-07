@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Volume2,
   VolumeX,
-  Globe2,
   CheckCheck,
 } from 'lucide-react';
 import { useBusStore } from '../../store/useBusStore';
@@ -39,7 +38,6 @@ export const AlertsDrawer: React.FC = () => {
     triggerDemoAlert,
     selectBus,
     setActiveMenuTab,
-    openStreetViewForBus,
   } = useBusStore();
 
   const [filter, setFilter] = useState<'all' | 'unread' | 'critical'>('all');
@@ -207,17 +205,6 @@ export const AlertsDrawer: React.FC = () => {
                 </p>
 
                 <div className="mt-2.5 flex items-center justify-end gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      openStreetViewForBus(alert.busId);
-                      setShowAlertsDrawer(false);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-bold inline-flex items-center gap-1"
-                  >
-                    <Globe2 className="w-3 h-3" />
-                    Street View
-                  </button>
                   <button
                     type="button"
                     onClick={() => {
