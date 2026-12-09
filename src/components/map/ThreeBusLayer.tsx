@@ -331,7 +331,7 @@ function loadUploadedCoachGLB(): Promise<LoadedCoachAsset> {
   coachAssetPromise = new Promise((resolve, reject) => {
     const loader = new GLTFLoader();
     loader.load(
-      '/models/leyland-red-coach.glb',
+      '/models/leyland-red-coach.glb?v=3',
       (gltf) => {
         const raw = gltf.scene;
         raw.updateMatrixWorld(true);
@@ -396,16 +396,20 @@ function loadUploadedCoachGLB(): Promise<LoadedCoachAsset> {
 }
 
 /**
- * Returns clean readable scale (pixels per meter) smoothly adapted across Leaflet zoom 7..18
+ * Returns clean readable scale (pixels per meter) smoothly adapted across Leaflet zoom 7..18.
+ * Scales down smoothly at island-wide zoom so buses render separately along corridors instead of bunching.
  */
 function computeScaleForZoom(zoom: number, lengthMeters: number): number {
-  let targetPxLength = 56;
+  let targetPxLength: number;
   if (zoom <= 9.5) {
-    targetPxLength = 52 + (zoom - 7) * 2.5;
+    // ~11px at zoom 7, ~14px at zoom 8 (island view), ~17.5px at zoom 9.5
+    targetPxLength = Math.max(10, 10 + (zoom - 6.5) * 2.5);
   } else if (zoom <= 14.5) {
-    targetPxLength = 58 - (zoom - 9.5) * 1.4; // ~58px down to ~51px along highway corridors
+    // ~17.5px at zoom 9.5 up to ~30px along highway corridors (zoom 12–14)
+    targetPxLength = 17.5 + (zoom - 9.5) * 2.5;
   } else {
-    targetPxLength = 51 + (zoom - 14.5) * 9.5; // ~51px up to ~84px on street-level roads
+    // ~30px up to ~51px on street-level roads (zoom 15–18)
+    targetPxLength = Math.min(54, 30 + (zoom - 14.5) * 6.0);
   }
   return targetPxLength / Math.max(1, lengthMeters);
 }
@@ -931,7 +935,8 @@ export const ThreeBusLayer: React.FC<ThreeBusLayerProps> = ({
 
           const gx = pt.x - width / 2;
           const gy = -(pt.y - height / 2);
-          const finalScale = isSel ? worldScale * 1.18 : worldScale;
+          const selBoost = zoom < 10 ? 1.24 : 1.15;
+          const finalScale = isSel ? worldScale * selBoost : worldScale;
 
           node.wrapper.visible = true;
           node.wrapper.position.set(gx, gy, isSel ? 2 : 0);
@@ -983,7 +988,7 @@ export const ThreeBusLayer: React.FC<ThreeBusLayerProps> = ({
           calloutEl.style.opacity = '1';
           calloutEl.style.transform = `translate3d(${Math.round(
             calloutBusInfo.screenX
-          )}px, ${Math.round(calloutBusInfo.screenY - 22)}px, 0) translate(-50%, -100%)`;
+          )}px, ${Math.round(calloutBusInfo.screenY - 16)}px, 0) translate(-50%, -100%)`;
 
           const plateSpan = calloutEl.querySelector('[data-plate]');
           const speedSpan = calloutEl.querySelector('[data-speed]');
@@ -1050,14 +1055,17 @@ export const ThreeBusLayer: React.FC<ThreeBusLayerProps> = ({
         }
       }
 
-      // Generous 32px screen-radius fallback so selecting small coaches is effortless
+      // Zoom-aware fallback radius so small zoomed-out buses remain easy to pick individually
+      const currentZoom = map.getZoom();
+      const maxFallbackDist = currentZoom < 9.5 ? 20 : currentZoom < 13 ? 26 : 32;
+      const verticalOffset = currentZoom < 9.5 ? 4 : currentZoom < 13 ? 8 : 11;
       let closestId: string | null = null;
-      let closestDist = 34;
+      let closestDist = maxFallbackDist;
       for (const [id, entry] of busMeshesRef.current.entries()) {
         if (!entry.wrapper.visible) continue;
         const d = Math.hypot(
           containerPt.x - entry.screenX,
-          containerPt.y - (entry.screenY - 12)
+          containerPt.y - (entry.screenY - verticalOffset)
         );
         if (d < closestDist) {
           closestDist = d;

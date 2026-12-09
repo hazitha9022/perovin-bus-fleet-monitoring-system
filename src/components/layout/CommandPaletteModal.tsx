@@ -118,6 +118,18 @@ export const CommandPaletteModal: React.FC = () => {
         },
       },
       {
+        id: 'act-leyland-blue',
+        category: 'Quick Action',
+        title: 'Switch Live Map to Leyland Blue',
+        subtitle: 'Ashok Leyland cobalt island vector map with deep ocean shelf',
+        icon: Layers,
+        onSelect: () => {
+          close();
+          setActiveMenuTab('map');
+          setMapLayer('leyland_blue');
+        },
+      },
+      {
         id: 'act-google-dark',
         category: 'Quick Action',
         title: 'Switch Live Map to Google Maps (Dark Mode)',

@@ -1,5 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import '@maplibre/maplibre-gl-leaflet';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+setWorkerUrl(maplibreWorkerUrl);
 import {
   MapContainer,
   TileLayer,
@@ -41,6 +47,10 @@ import {
   slicePolylineBetweenProgress,
 } from '../../utils/geo';
 import { ThreeBusLayer } from './ThreeBusLayer';
+import {
+  LEYLAND_BLUE_DARK_STYLE,
+  LEYLAND_BLUE_LIGHT_STYLE,
+} from '../../data/leylandVectorStyles';
 
 const MAJOR_CITY_PINS: {
   name: string;
@@ -201,6 +211,25 @@ const MapController: React.FC<{
   return null;
 };
 
+const VectorTileLayer: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    const style =
+      mode === 'dark' ? LEYLAND_BLUE_DARK_STYLE : LEYLAND_BLUE_LIGHT_STYLE;
+    const glLayer = L.maplibreGL({ style });
+    glLayer.addTo(map);
+
+    return () => {
+      if (map.hasLayer(glLayer)) {
+        map.removeLayer(glLayer);
+      }
+    };
+  }, [map, mode]);
+
+  return null;
+};
+
 const MAP_TILES: Record<
   MapLayerStyle,
   {
@@ -214,19 +243,27 @@ const MAP_TILES: Record<
 > = {
   google_light: {
     label: 'Google Maps (Light)',
-    shortLabel: 'Google Light',
-    subtitle: 'Daylight roads & towns',
+    shortLabel: 'Google Maps',
+    subtitle: 'Daylight roads (Auto Dark)',
     swatch: 'from-sky-100 via-white to-emerald-100 border-slate-300',
     url: 'https://mt1.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}',
     attribution: '&copy; Google Maps',
   },
   google_dark: {
     label: 'Google Maps (Dark)',
-    shortLabel: 'Google Dark',
-    subtitle: 'Night command cartography',
+    shortLabel: 'Google Maps',
+    subtitle: 'Night mode roads (Auto Light)',
     swatch: 'from-slate-950 via-[#0f1d38] to-slate-900 border-slate-600',
     url: 'https://mt1.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}',
     attribution: '&copy; Google Maps',
+  },
+  leyland_blue: {
+    label: 'Leyland Blue',
+    shortLabel: 'Leyland Blue',
+    subtitle: 'Ice-blue island & deep ocean',
+    swatch: 'from-[#0d2240] via-[#4d97c7] to-[#dceefa] border-[#4d97c7]/60',
+    url: '',
+    attribution: '&copy; OpenFreeMap &copy; OpenStreetMap',
   },
   google_earth: {
     label: 'Google Earth',
@@ -250,6 +287,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
   className = 'w-full h-full',
 }) => {
   const {
+    theme,
     routes,
     geofences,
     weatherCities,
@@ -378,9 +416,11 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
       className={`relative select-none ${
         mapLayer === 'google_dark'
           ? 'bustrack-dark-tiles'
-          : mapLayer === 'google_earth' || mapLayer === 'google_satellite'
-            ? 'bustrack-vibrant-map'
-            : ''
+          : mapLayer === 'leyland_blue'
+            ? 'bustrack-leyland-tiles'
+            : mapLayer === 'google_earth' || mapLayer === 'google_satellite'
+              ? 'bustrack-vibrant-map'
+              : ''
       } ${className}`}
     >
 
@@ -396,12 +436,19 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
         zoomControl={false}
         className="w-full h-full z-0"
       >
-        <TileLayer
-          key={mapLayer}
-          url={tileMeta.url}
-          attribution={tileMeta.attribution}
-          maxZoom={19}
-        />
+        {mapLayer === 'leyland_blue' ? (
+          <VectorTileLayer
+            key={`vec-leyland-${theme}`}
+            mode={theme}
+          />
+        ) : (
+          <TileLayer
+            key={mapLayer}
+            url={tileMeta.url}
+            attribution={tileMeta.attribution}
+            maxZoom={19}
+          />
+        )}
 
         <MapController
           center={mapCenter}
@@ -414,18 +461,22 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           }}
         />
 
-        {/* Sri Lankan Highway Network Lines (Default Coral-Red OR Live Speed/Congestion Corridors) */}
+        {/* Sri Lankan Highway Network Lines (Default Dark Blue OR Live Speed/Congestion Corridors) */}
         {!playbackActive &&
           routes.map((r) => {
             const isSel = selectedRoute?.id === r.id;
             const isLightStreet = mapLayer === 'google_light';
+            const isLeyland = mapLayer === 'leyland_blue';
+            const useLightStroke = isLightStreet || (isLeyland && theme === 'light');
             const baseStroke = mapOverlays.showSpeedCorridors
               ? routeCongestionColorMap[r.id] || '#10b981'
               : isSel
-                ? '#dc2626'
-                : isLightStreet
-                  ? '#ef4444'
-                  : '#f87171';
+                ? useLightStroke
+                  ? '#153b96'
+                  : '#1d4ed8'
+                : useLightStroke
+                  ? '#1d4ed8'
+                  : '#1e3a8a';
 
             return (
               <React.Fragment key={r.id}>
@@ -433,7 +484,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                   positions={r.path}
                   pathOptions={{
                     color: baseStroke,
-                    weight: isLightStreet
+                    weight: useLightStroke
                       ? isSel
                         ? 6
                         : mapOverlays.showSpeedCorridors
@@ -442,7 +493,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                       : isSel
                         ? 9
                         : 5.5,
-                    opacity: isLightStreet
+                    opacity: useLightStroke
                       ? isSel
                         ? 0.35
                         : mapOverlays.showSpeedCorridors
@@ -459,7 +510,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                   positions={r.path}
                   pathOptions={{
                     color: baseStroke,
-                    weight: isLightStreet
+                    weight: useLightStroke
                       ? isSel
                         ? 2.8
                         : mapOverlays.showSpeedCorridors
@@ -468,7 +519,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                       : isSel
                         ? 4.2
                         : 2.6,
-                    opacity: isLightStreet
+                    opacity: useLightStroke
                       ? isSel
                         ? 0.92
                         : mapOverlays.showSpeedCorridors
@@ -481,13 +532,13 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                     lineJoin: 'round',
                   }}
                 />
-                {!isLightStreet && !mapOverlays.showSpeedCorridors && (
+                {!useLightStroke && !mapOverlays.showSpeedCorridors && (
                   <Polyline
                     positions={r.path}
                     pathOptions={{
-                      color: isSel ? '#fef08a' : '#fff1f2',
-                      weight: isSel ? 1.8 : 1.1,
-                      opacity: isSel ? 0.95 : 0.75,
+                      color: isSel ? '#fde047' : '#93c5fd',
+                      weight: isSel ? 1.8 : 1.0,
+                      opacity: isSel ? 0.95 : 0.68,
                       lineCap: 'round',
                       lineJoin: 'round',
                     }}
@@ -618,7 +669,11 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                     playbackTrip.pathHistory[playbackIndex]?.progress ?? 0
                   )}
                   pathOptions={{
-                    color: '#ef4444',
+                    color:
+                      mapLayer === 'google_light' ||
+                      (mapLayer === 'leyland_blue' && theme === 'light')
+                        ? '#0b1a4d'
+                        : '#1d4ed8',
                     weight: 6,
                     opacity: 0.95,
                     lineCap: 'round',
@@ -750,10 +805,11 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
           <button
             type="button"
             onClick={() => setShowLayerMenu((v) => !v)}
-            title="Google Maps (Light / Dark), Google Earth & Satellite Layers"
-            aria-label="Open Google Map Layers and Overlays"
+            title="Google Maps, Leyland Blue, Google Earth & Satellite Layers"
+            aria-label="Open Map Layers and Overlays"
             className={`relative w-10 h-10 rounded-full backdrop-blur-xl border shadow-[0_8px_24px_rgba(15,23,42,0.1)] flex items-center justify-center hover:scale-105 transition-all ${
               showLayerMenu ||
+              mapLayer === 'leyland_blue' ||
               mapLayer === 'google_earth' ||
               mapLayer === 'google_satellite'
                 ? 'bg-red-600 text-white border-red-400/60 shadow-red-600/35'
@@ -773,7 +829,7 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
               <div className="flex items-center justify-between">
                 <span className="font-display font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Globe2 className="w-4 h-4 text-red-500" />
-                  Google Map &amp; Earth Layers
+                  Map &amp; Earth Layers
                 </span>
                 <button
                   type="button"
@@ -784,10 +840,20 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
                 </button>
               </div>
 
-              {/* 4 Exclusive Google Base Map Styles (2x2 Visual Cards) */}
+              {/* 4 Base Map Styles (Google Maps Light/Dark Auto, Leyland Blue, Google Earth, Satellite) */}
               <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(MAP_TILES) as MapLayerStyle[]).map((styleKey) => {
-                  const active = mapLayer === styleKey;
+                {(
+                  [
+                    theme === 'dark' ? 'google_dark' : 'google_light',
+                    'leyland_blue',
+                    'google_earth',
+                    'google_satellite',
+                  ] as MapLayerStyle[]
+                ).map((styleKey) => {
+                  const active =
+                    styleKey === 'google_light' || styleKey === 'google_dark'
+                      ? mapLayer === 'google_light' || mapLayer === 'google_dark'
+                      : mapLayer === styleKey;
                   const meta = MAP_TILES[styleKey];
                   return (
                     <button

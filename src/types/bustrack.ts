@@ -12,6 +12,7 @@ export type BusStatus =
 export type MapLayerStyle =
   | 'google_light'
   | 'google_dark'
+  | 'leyland_blue'
   | 'google_earth'
   | 'google_satellite';
 

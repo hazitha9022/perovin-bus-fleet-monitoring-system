@@ -276,7 +276,7 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
     showGeofences: false,
     showSpeedCorridors: false,
     showWeatherRadar: false,
-    showAllFleetAtLowZoom: false,
+    showAllFleetAtLowZoom: true,
     streetViewPegmanMode: false,
   },
   lang: loadLocal<SupportedLang>('lal_ui_lang', 'en'),
@@ -413,7 +413,9 @@ export const useBusStore = create<LALStoreState>((set, get) => ({
     const curLayer = get().mapLayer;
     const next = get().theme === 'dark' ? 'light' : 'dark';
     const nextMapLayer: MapLayerStyle =
-      curLayer === 'google_earth' || curLayer === 'google_satellite'
+      curLayer === 'google_earth' ||
+      curLayer === 'google_satellite' ||
+      curLayer === 'leyland_blue'
         ? curLayer
         : next === 'dark'
           ? 'google_dark'

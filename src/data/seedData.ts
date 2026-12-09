@@ -144,6 +144,7 @@ const TOTAL_LAL_BUSES = 100;
 function createLALFleet() {
   const buses: Bus[] = [];
   const drivers: Driver[] = [];
+  const routeSlotCounts: Record<string, number> = {};
 
   for (let i = 0; i < TOTAL_LAL_BUSES; i++) {
     const busId = `lal-bus-${101 + i}`;
@@ -155,11 +156,19 @@ function createLALFleet() {
       i < presetRouteIndices.length
         ? SEED_ROUTES[presetRouteIndices[i]]
         : SEED_ROUTES[i % SEED_ROUTES.length];
+    const slot = routeSlotCounts[route.id] ?? 0;
+    routeSlotCounts[route.id] = slot + 1;
+    const approxPerRoute = Math.max(
+      2,
+      Math.ceil(TOTAL_LAL_BUSES / Math.max(1, SEED_ROUTES.length))
+    );
     const presetProgress = [0.25, 0.74, 0.80, 0.44, 0.93, 0.64, 0.45];
+    const spreadProgress =
+      0.06 + ((slot % approxPerRoute) + 0.35) * (0.86 / approxPerRoute);
     const progress =
       i < 7
         ? presetProgress[i]
-        : ((i * 0.073) + 0.12) % 0.92;
+        : Math.min(0.94, Math.max(0.06, spreadProgress));
     const direction: 1 | -1 = i % 2 === 0 ? 1 : -1;
     const pos = interpolateAlongPolyline(route.path, progress, direction);
     const townMeta = resolveNearestSriLankaTown(pos.lat, pos.lng);

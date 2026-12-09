@@ -95,9 +95,12 @@
   border: none !important;
 }
 
-/* Google Maps Light, Dark, Earth & Satellite tile enhancements */
+/* Google Maps Light, Dark, Leyland Blue & Satellite tile enhancements */
 .leaflet-container {
   background: #aad3df !important;
+}
+.bustrack-leyland-tiles .leaflet-container {
+  background: #0f2a4f !important;
 }
 .dark .leaflet-container,
 .bustrack-dark-tiles .leaflet-container {
