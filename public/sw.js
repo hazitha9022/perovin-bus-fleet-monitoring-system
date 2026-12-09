@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bustrack-pwa-v1';
+const CACHE_NAME = 'bustrack-pwa-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -25,6 +25,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/socket.io')) {
     return;
   }
@@ -37,6 +40,14 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html')))
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
+          return Response.error();
+        })
+      )
   );
 });

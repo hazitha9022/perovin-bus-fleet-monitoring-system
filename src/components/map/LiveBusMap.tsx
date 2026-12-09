@@ -1,11 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import { setWorkerUrl } from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import maplibreWorkerCode from 'maplibre-gl/dist/maplibre-gl-worker.mjs?raw';
 import '@maplibre/maplibre-gl-leaflet';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-setWorkerUrl(maplibreWorkerUrl);
+if (typeof window !== 'undefined' && typeof Blob !== 'undefined') {
+  const cleanWorkerCode = maplibreWorkerCode.replace(
+    /\/\/# sourceMappingURL=.*$/m,
+    ''
+  );
+  const workerBlobUrl = URL.createObjectURL(
+    new Blob([cleanWorkerCode], { type: 'text/javascript' })
+  );
+  setWorkerUrl(workerBlobUrl);
+}
 import {
   MapContainer,
   TileLayer,
