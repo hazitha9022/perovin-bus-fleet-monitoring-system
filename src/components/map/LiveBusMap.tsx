@@ -65,48 +65,26 @@ const MAJOR_CITY_PINS: {
   name: string;
   lat: number;
   lng: number;
-  isColombo?: boolean;
 }[] = [
   { name: 'Trincomalee', lat: 8.5711, lng: 81.2335 },
   { name: 'Anuradhapura', lat: 8.3114, lng: 80.4037 },
   { name: 'Kurunegala', lat: 7.4863, lng: 80.3623 },
   { name: 'Kandy', lat: 7.2906, lng: 80.6337 },
-  { name: 'Colombo', lat: 6.9344, lng: 79.8528, isColombo: true },
+  { name: 'Colombo', lat: 6.9344, lng: 79.8528 },
   { name: 'Galle', lat: 6.0328, lng: 80.2168 },
   { name: 'Matara', lat: 5.9485, lng: 80.5469 },
 ];
 
-function createCityPinIcon(name: string, isColombo?: boolean): L.DivIcon {
-  if (isColombo) {
-    return L.divIcon({
-      className: 'bustrack-custom-leaflet-icon',
-      html: `
-        <div style="position:relative; width:146px; height:90px; cursor:pointer;">
-          <div style="position:absolute; left:52px; top:32px; width:48px; height:48px; border-radius:9999px; border:1.5px solid rgba(239,68,68,0.45); background:radial-gradient(circle, rgba(239,68,68,0.22) 0%, rgba(239,68,68,0) 72%);"></div>
-          <div style="position:absolute; left:61px; top:41px; width:30px; height:30px; border-radius:9999px; border:1.6px solid rgba(239,68,68,0.78);"></div>
-          <div style="position:absolute; left:70px; top:50px; width:12px; height:12px; border-radius:9999px; background:#ef4444; border:2.5px solid #ffffff; box-shadow:0 0 12px rgba(239,68,68,0.85);"></div>
-          <div style="position:absolute; left:-4px; top:14px; padding:3px 11px; border-radius:9999px; background:rgba(30,41,59,0.88); border:1px solid rgba(255,255,255,0.35); color:#ffffff; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:12px; box-shadow:0 6px 16px rgba(15,23,42,0.35); white-space:nowrap;">
-            Colombo
-          </div>
-        </div>
-      `,
-      iconSize: [146, 90],
-      iconAnchor: [76, 56],
-    });
-  }
-
+function createCityPinIcon(name: string): L.DivIcon {
   return L.divIcon({
     className: 'bustrack-custom-leaflet-icon',
     html: `
-      <div style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-        <div style="width:7px; height:7px; border-radius:9999px; background:#ef4444; border:1.5px solid #ffffff; box-shadow:0 0 6px rgba(239,68,68,0.75);"></div>
-        <span style="padding:2px 9px; border-radius:9999px; background:rgba(30,41,59,0.84); border:1px solid rgba(255,255,255,0.25); color:#ffffff; font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:10.5px; box-shadow:0 4px 12px rgba(15,23,42,0.28); white-space:nowrap;">
-          ${name}
-        </span>
+      <div title="${name}" style="width:18px; height:18px; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+        <div style="width:10px; height:10px; border-radius:9999px; background:#2563eb; border:2px solid #ffffff; box-shadow:0 2px 6px rgba(15,23,42,0.38);"></div>
       </div>
     `,
-    iconSize: [120, 22],
-    iconAnchor: [4, 11],
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
   });
 }
 
@@ -653,12 +631,12 @@ export const LiveBusMap: React.FC<{ className?: string }> = ({
             );
           })}
 
-        {/* Sri Lanka City Pills (Click to Fly to City Hub) */}
+        {/* Sri Lanka City Hub Dots (Click to Fly to City) */}
         {MAJOR_CITY_PINS.map((city) => (
           <Marker
             key={city.name}
             position={[city.lat, city.lng]}
-            icon={createCityPinIcon(city.name, city.isColombo)}
+            icon={createCityPinIcon(city.name)}
             eventHandlers={{
               click: () => setMapView([city.lat, city.lng], 12),
             }}

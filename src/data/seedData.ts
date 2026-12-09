@@ -173,10 +173,10 @@ function createLALFleet() {
     const pos = interpolateAlongPolyline(route.path, progress, direction);
     const townMeta = resolveNearestSriLankaTown(pos.lat, pos.lng);
 
-    // 100 Lanka Ashok Leyland Buses: 76 Moving, 12 Idle, 12 Offline
+    // 100 Lanka Ashok Leyland Buses: 50 Moving, 25 Idle, 25 Offline
     let status: BusStatus = 'moving';
-    if (i === 5 || (i >= 76 && i < 87)) status = 'idle';
-    else if (i === 8 || (i >= 87 && i < 98)) status = 'offline';
+    if (i === 5 || (i >= 52 && i < 76)) status = 'idle';
+    else if (i === 8 || (i >= 76 && i < 100)) status = 'offline';
 
     const speedLimitKmh = route.id === 'route-ex01' ? 100 : 75;
     const presetSpeeds = [52, 85, 60, 60, 56, 0, 51, 58, 0, 62, 55, 67, 54, 60, 0, 59, 0, 56];
